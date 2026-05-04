@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Local Sales &amp; GST Reports - Atelier Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--background);
+            color: #191c1d;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Unified Rail Sidebar */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        .nav-item         .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important; 
+            font-size: 1.25rem; 
+            margin-right: 0.75rem; 
+        }
+
+        .sidebar-footer { padding: 0 1.5rem; margin-top: auto; }
+        .user-pill { display: flex; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 14px; margin-bottom: 1rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; }
+        .user-meta { margin-left: 0.75rem; min-width: 0; }
+        .user-name { font-size: 0.75rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 0.625rem; color: #16a34a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-nav { 
+            height: 72px; 
+            padding: 0 2.5rem; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 1px solid var(--outline-variant); 
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+                .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important;
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+
+</head>
+<body class="bg-surface text-on-surface">
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Branch Manager Dashboard</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'branch_dashboard' %}" class="nav-item">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_inventory' %}" class="nav-item">
+                <span class="material-symbols-outlined">inventory_2</span> New Stock
+            </a>
+            <a href="{% url 'requisition' %}" class="nav-item">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'employee_manager' %}" class="nav-item">
+                <span class="material-symbols-outlined">badge</span> Employees
+            </a>
+            <a href="{% url 'branch_reports' %}" class="nav-item active">
+                <span class="material-symbols-outlined">assessment</span> Reports
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+                <div class="user-meta">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-status">Online</span>
+                </div>
+            </div>
+            <a href="{% url 'login' %}?logout=1" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #94a3b8; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+    <div class="workspace">
+        <header class="top-nav">
+            <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em;">Business Intelligence • {{ user.employee.branch.name|default:"Downtown Branch" }}</div>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div id="sync-status" style="display: flex; align-items: center; gap: 0.5rem; color: #16a34a; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">check_circle</span>
+                    Cloud Connected
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined" style="color: #64748b; cursor: pointer;">notifications</span>
+                    <span style="position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%;"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-8 space-y-8 max-w-7xl">
+            <!-- Header & Action Row -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight text-on-surface mb-1">Local Sales &amp; GST Reports</h2>
+                    <p class="text-on-surface-variant">Analyze your branch's performance and tax compliance.</p>
+                </div>
+            </div>
+
+            <!-- Enhanced Filters -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Date Range Selection -->
+                <div class="lg:col-span-7 bg-surface-container-lowest p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between border border-outline-variant/10">
+                    <label class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant mb-4 block">Select Reporting Period</label>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="?period=today&tax={{ tax_filter }}" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-all {% if period == 'today' %}btn-gradient text-white shadow-lg shadow-red-500/20{% else %}bg-surface text-on-secondary-container hover:bg-surface-container-high{% endif %}">Today</a>
+                        <a href="?period=week&tax={{ tax_filter }}" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-all {% if period == 'week' %}btn-gradient text-white shadow-lg shadow-red-500/20{% else %}bg-surface text-on-secondary-container hover:bg-surface-container-high{% endif %}">This Week</a>
+                        <a href="?period=month&tax={{ tax_filter }}" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-all {% if period == 'month' %}btn-gradient text-white shadow-lg shadow-red-500/20{% else %}bg-surface text-on-secondary-container hover:bg-surface-container-high{% endif %}">This Month</a>
+                        <button onclick="document.getElementById('customRange').classList.toggle('hidden')" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-surface text-on-secondary-container hover:bg-surface-container-high transition-all border border-outline-variant/20 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-sm">calendar_today</span>
+                            Custom Range
+                        </button>
+                    </div>
+                    <form id="customRange" method="GET" class="hidden mt-4 pt-4 border-t border-outline-variant/10 flex items-end gap-3 transition-all">
+                        <input type="hidden" name="period" value="custom">
+                        <div class="flex-1">
+                            <label class="text-[10px] font-bold text-on-surface-variant opacity-70 mb-1 block">Start Date</label>
+                            <input type="date" name="start_date" class="w-full bg-surface border-outline-variant/30 rounded-lg text-sm px-3 py-2">
+                        </div>
+                        <div class="flex-1">
+                            <label class="text-[10px] font-bold text-on-surface-variant opacity-70 mb-1 block">End Date</label>
+                            <input type="date" name="end_date" class="w-full bg-surface border-outline-variant/30 rounded-lg text-sm px-3 py-2">
+                        </div>
+                        <button type="submit" class="bg-primary text-white h-[38px] px-4 rounded-lg text-xs font-bold hover:bg-primary-hover">Apply</button>
+                    </form>
+                </div>
+
+                <!-- GST Toggle -->
+                <div class="lg:col-span-5 bg-surface-container-lowest p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between border border-outline-variant/10">
+                    <label class="text-[10px] font-bold tracking-[0.1em] uppercase text-on-surface-variant mb-4 block">Tax Filter</label>
+                    <div class="bg-surface p-1.5 rounded-2xl flex gap-1 border border-outline-variant/10">
+                        <a href="?period={{ period }}&tax=all" class="flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition-all {% if tax_filter == 'all' %}bg-white shadow-sm text-primary border border-primary/10{% else %}text-on-surface-variant hover:bg-surface-container-high{% endif %}">All Sales</a>
+                        <a href="?period={{ period }}&tax=gst" class="flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition-all {% if tax_filter == 'gst' %}bg-white shadow-sm text-primary border border-primary/10{% else %}text-on-surface-variant hover:bg-surface-container-high{% endif %}">GST Only</a>
+                        <a href="?period={{ period }}&tax=none" class="flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition-all {% if tax_filter == 'none' %}bg-white shadow-sm text-primary border border-primary/10{% else %}text-on-surface-variant hover:bg-surface-container-high{% endif %}">Non-GST</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Revenue Card -->
+                <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-outline-variant/10 group hover:translate-y-[-2px] transition-all">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="p-3 bg-red-50 rounded-2xl group-hover:bg-red-100 transition-colors">
+                            <span class="material-symbols-outlined text-primary" style="font-size: 2rem;">payments</span>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-xs font-bold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">+12.4%</span>
+                            <span class="text-[10px] font-bold text-on-surface-variant mt-1.5 uppercase opacity-60">Relative Growth</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-on-surface-variant uppercase tracking-[0.1em] font-bold mb-1 opacity-70">Total Gross Revenue</p>
+                    <h3 class="text-3xl font-black text-on-surface tracking-tight">₹{{ stats.total_revenue|floatformat:2 }}</h3>
+                    <p class="text-[10px] font-bold text-on-surface-variant mt-2 italic">Filtered: {{ period|title }}</p>
+                </div>
+
+                <!-- GST Card -->
+                <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-outline-variant/10 group hover:translate-y-[-2px] transition-all">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="p-3 bg-blue-50 rounded-2xl group-hover:bg-blue-100 transition-colors">
+                            <span class="material-symbols-outlined text-blue-600" style="font-size: 2rem;">account_balance</span>
+                        </div>
+                        <span class="text-[10px] font-bold text-on-surface-variant bg-surface-container-high rounded-full px-3 py-1 uppercase tracking-wider">Cloud Verified</span>
+                    </div>
+                    <p class="text-xs text-on-surface-variant uppercase tracking-[0.1em] font-bold mb-1 opacity-70">Net GST Liability</p>
+                    <h3 class="text-3xl font-black text-on-surface tracking-tight">₹{{ stats.gst_collected|floatformat:2 }}</h3>
+                    <p class="text-[10px] font-bold text-on-surface-variant mt-2 italic">18% Compliant Distribution</p>
+                </div>
+
+                <!-- Average Order Card -->
+                <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-outline-variant/10 group hover:translate-y-[-2px] transition-all">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="p-3 bg-emerald-50 rounded-2xl group-hover:bg-emerald-100 transition-colors">
+                            <span class="material-symbols-outlined text-emerald-600" style="font-size: 2rem;">receipt_long</span>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">{{ stats.orders_count }} Orders</span>
+                            <span class="text-[10px] font-bold text-on-surface-variant mt-1.5 uppercase opacity-60">Volume Tracking</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-on-surface-variant uppercase tracking-[0.1em] font-bold mb-1 opacity-70">Average Ticket Value</p>
+                    <h3 class="text-3xl font-black text-on-surface tracking-tight">₹{{ stats.avg_order|floatformat:2 }}</h3>
+                    <p class="text-[10px] font-bold text-on-surface-variant mt-2 italic">Per Transaction Average</p>
+                </div>
+            </div>
+
+            <!-- Enhanced Sales Details Table -->
+            <section class="bg-surface-container-lowest rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-outline-variant/10 overflow-hidden">
+                <div class="p-8 border-b border-outline-variant/10 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xl font-black text-on-surface tracking-tight">Recent Sales Activity</h3>
+                        <p class="text-xs text-on-surface-variant mt-1 font-semibold opacity-70">Detailed transaction log for {{ stats.branch_name }}</p>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-surface-container-low/30">
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">Invoice Reference</th>
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">Attendant</th>
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">Date & Time</th>
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant text-right">Gross Total</th>
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant text-center">Status</th>
+                                <th class="px-8 py-5 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-outline-variant/10">
+                            {% for sale in sales %}
+                            <tr class="hover:bg-surface/50 transition-all group">
+                                <td class="px-8 py-6">
+                                    <span class="text-sm font-black text-on-surface block group-hover:text-primary transition-colors">#INV-{{ sale.id|add:882910 }}</span>
+                                    <span class="text-[10px] font-bold text-on-surface-variant mt-1 block uppercase opacity-50">{{ sale.tax_type|default:"N/A" }} Applied</span>
+                                </td>
+                                <td class="px-8 py-6">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-xs font-black text-primary">
+                                            {{ sale.employee.user.username|slice:":1"|upper }}
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-bold text-on-surface">{{ sale.employee.user.username|default:"System Log" }}</p>
+                                            <p class="text-[10px] text-on-surface-variant font-bold opacity-50 uppercase tracking-widest">Active Cashier</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-8 py-6">
+                                    <span class="text-sm font-semibold text-on-surface-variant">{{ sale.timestamp|date:"d M Y" }}</span>
+                                    <span class="text-[10px] font-bold text-on-surface-variant/50 ml-1">{{ sale.timestamp|date:"H:i" }}</span>
+                                </td>
+                                <td class="px-8 py-6 text-right">
+                                    <span class="text-sm font-black text-on-surface">₹{{ sale.total_amount|floatformat:2 }}</span>
+                                    <p class="text-[10px] font-bold text-green-600 uppercase mt-1 tracking-widest">{{ sale.payment_mode|default:"N/A" }}</p>
+                                </td>
+                                <td class="px-8 py-6 text-center">
+                                    <span class="px-4 py-1.5 text-[10px] font-black uppercase bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 shadow-sm shadow-emerald-500/5">Settled</span>
+                                </td>
+                                <td class="px-8 py-6 text-right">
+                                    <a href="{% url 'invoice_detail' sale.id %}" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-surface-container-high text-on-surface-variant text-[10px] font-bold uppercase tracking-wider hover:bg-primary hover:text-white transition-all shadow-sm">
+                                        <span class="material-symbols-outlined text-[1rem]">visibility</span>
+                                        View Invoice
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-8 py-24 text-center">
+                                    <div class="flex flex-col items-center">
+                                        <div class="w-20 h-20 bg-surface-container-low rounded-3xl flex items-center justify-center mb-6">
+                                            <span class="material-symbols-outlined text-primary" style="font-size: 3rem;">analytics</span>
+                                        </div>
+                                        <h4 class="text-xl font-black text-on-surface">No local sales registered</h4>
+                                        <p class="text-sm text-on-surface-variant mt-2 font-semibold opacity-60">Adjust your filters or record a sale via POS Terminal</p>
+                                        <a href="{% url 'pos_terminal' %}" class="mt-8 px-8 py-3 rounded-2xl btn-gradient text-white text-xs font-black uppercase tracking-[0.1em] shadow-lg shadow-red-500/20 hover:scale-105 transition-all">Launch POS Terminal</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+</main>
+</div>
+</div>
+</main>
+    </div>
+</body></html>

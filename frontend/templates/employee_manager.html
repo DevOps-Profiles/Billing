@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Employee Management - Atelier Retail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--background);
+            color: #191c1d;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Unified Rail Sidebar */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        .nav-item         .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important; 
+            font-size: 1.25rem; 
+            margin-right: 0.75rem; 
+        }
+
+        .sidebar-footer { padding: 0 1.5rem; margin-top: auto; }
+        .user-pill { display: flex; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 14px; margin-bottom: 1rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; }
+        .user-meta { margin-left: 0.75rem; min-width: 0; }
+        .user-name { font-size: 0.75rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 0.625rem; color: #16a34a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-nav { 
+            height: 72px; 
+            padding: 0 2.5rem; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 1px solid var(--outline-variant); 
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+                .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important;
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface flex min-h-screen">
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Branch Manager Dashboard</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'branch_dashboard' %}" class="nav-item">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_inventory' %}" class="nav-item">
+                <span class="material-symbols-outlined">inventory_2</span> New Stock
+            </a>
+            <a href="{% url 'requisition' %}" class="nav-item">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'employee_manager' %}" class="nav-item active">
+                <span class="material-symbols-outlined">badge</span> Employees
+            </a>
+            <a href="{% url 'branch_reports' %}" class="nav-item">
+                <span class="material-symbols-outlined">assessment</span> Reports
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+                <div class="user-meta">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-status">Online</span>
+                </div>
+            </div>
+            <a href="{% url 'login' %}?logout=1" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #94a3b8; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+    <div class="workspace">
+        <header class="top-nav">
+            <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em;">Employee Management • {{ user.employee.branch.name|default:"Downtown Branch" }}</div>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div id="sync-status" style="display: flex; align-items: center; gap: 0.5rem; color: #16a34a; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">check_circle</span>
+                    Cloud Connected
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined" style="color: #64748b; cursor: pointer;">notifications</span>
+                    <span style="position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%;"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-8 space-y-8 max-w-7xl">
+            <!-- Header Section -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
+
+<div>
+<h2 class="text-3xl font-bold text-on-surface tracking-tight mb-2">Employee management</h2>
+<p class="text-on-surface-variant text-base">Manage staff credentials and monitor shift activity.</p>
+</div>
+<button onclick="document.getElementById('addEmployeeModal').classList.remove('hidden'); document.getElementById('addEmployeeModal').classList.add('flex')" class="btn-gradient text-white px-6 h-12 rounded-xl font-semibold flex items-center gap-2 shadow-lg shadow-red-100 transition-transform active:scale-95">
+<span class="material-symbols-outlined text-lg" data-icon="add">add</span>
+                    Create new login
+                </button>
+</div>
+<!-- Stats row removed per user request -->
+<!-- Employee Table Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="px-6 py-4 text-xs font-bold text-on-surface-variant tracking-wider">Employee name</th>
+<th class="px-6 py-4 text-xs font-bold text-on-surface-variant tracking-wider">Role</th>
+<th class="px-6 py-4 text-xs font-bold text-on-surface-variant tracking-wider">Last login</th>
+<th class="px-6 py-4 text-xs font-bold text-on-surface-variant tracking-wider">Status</th>
+<th class="px-6 py-4 text-xs font-bold text-on-surface-variant tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container">
+    {% for emp in employees %}
+    <tr class="hover:bg-surface-container-low transition-colors group">
+        <td class="px-6 py-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-700 font-bold text-sm">{{ emp.user.username|make_list|first|upper }}</div>
+                <div>
+                    <p class="text-sm font-semibold text-on-surface">{{ emp.user.username }}</p>
+                    <p class="text-xs text-on-surface-variant">ID: EMP-{{ emp.id|add:1000 }}</p>
+                </div>
+            </div>
+        </td>
+        <td class="px-6 py-5 text-sm font-medium text-on-surface-variant">{{ emp.role }}</td>
+        <td class="px-6 py-5 text-sm text-on-surface-variant">Today, Active</td>
+        <td class="px-6 py-5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+            </span>
+        </td>
+        <td class="px-6 py-5 text-right">
+            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <form method="POST" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reset_password">
+                    <input type="hidden" name="emp_id" value="{{ emp.id }}">
+                    <button type="submit" class="p-2 text-on-surface-variant hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title="Reset password">
+                        <span class="material-symbols-outlined text-lg">lock_reset</span>
+                    </button>
+                </form>
+            </div>
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="5" class="py-10 text-center text-slate-500 font-medium">No employees found.</td>
+    </tr>
+    {% endfor %}
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-surface-container-low/50 flex items-center justify-between">
+<p class="text-xs text-on-surface-variant">{{ employees|length }} employee(s) in this branch</p>
+</div>
+</div>
+</div>
+</main>
+<!-- Modal Backdrop -->
+<div id="addEmployeeModal" class="fixed inset-0 z-50 items-center justify-center p-6 bg-slate-900/20 backdrop-blur-sm hidden">
+<!-- Glassmorphism Modal -->
+<div class="glass-panel w-full max-w-lg rounded-xl shadow-2xl border border-white/40 overflow-hidden transform transition-all">
+<div class="px-8 pt-8 pb-4">
+<div class="flex items-center justify-between mb-6">
+<h3 class="text-xl font-bold text-on-surface tracking-tight">Create new login</h3>
+<button onclick="document.getElementById('addEmployeeModal').classList.add('hidden'); document.getElementById('addEmployeeModal').classList.remove('flex')" type="button" class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-all">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<form method="POST" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_employee">
+    
+    {% if messages %}
+    <div class="p-4 rounded-xl bg-green-50 text-green-700 font-bold mb-4">
+        {% for message in messages %}
+            {{ message }}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="space-y-2">
+        <label class="text-[11px] font-bold text-on-surface-variant tracking-widest pl-1">Employee Username</label>
+        <input name="username" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-4 focus:ring-red-100 transition-all outline-none" placeholder="e.g. employee123" type="text"/>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-2">
+            <label class="text-[11px] font-bold text-on-surface-variant tracking-widest pl-1">Role selection</label>
+            <select name="role" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-4 focus:ring-red-100 transition-all outline-none appearance-none">
+                <option value="EMPLOYEE">Store Employee</option>
+                <option value="CASHIER">Cashier</option>
+            </select>
+        </div>
+        <div class="space-y-2">
+            <label class="text-[11px] font-bold text-on-surface-variant tracking-widest pl-1">Temporary Password</label>
+            <input name="password" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-4 focus:ring-red-100 transition-all outline-none" placeholder="Enter secure password" type="password"/>
+        </div>
+    </div>
+    <div class="bg-red-50 p-3 rounded-xl border border-red-100 mb-2 mt-4">
+        <div class="flex gap-3">
+            <span class="material-symbols-outlined text-red-600 text-lg">info</span>
+            <p class="text-xs text-red-800 leading-relaxed font-semibold">
+                Store in a safe place. The employee will use this username and password to log in to the branch POS portal.
+            </p>
+        </div>
+    </div>
+    <div class="flex gap-4 pt-2">
+        <button onclick="document.getElementById('addEmployeeModal').classList.add('hidden'); document.getElementById('addEmployeeModal').classList.remove('flex')" class="flex-1 h-12 rounded-xl bg-surface-container-highest text-on-surface font-bold text-sm hover:bg-slate-200 transition-all" type="button">
+            Cancel
+        </button>
+        <button class="flex-1 h-12 rounded-xl btn-gradient text-white font-bold text-sm shadow-md shadow-red-100 active:scale-95 transition-all" type="submit">
+            Create Access
+        </button>
+    </div>
+</form>
+</div>
+<div class="bg-white/40 h-1.5 w-full">
+<div class="bg-red-600 h-full w-1/3"></div>
+</div>
+</div>
+</div>
+</main>
+    </div>
+
+
+
+
+<!-- Custom TomSelect Dropdown Injection -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('select').forEach(function(el) {
+            new TomSelect(el, {
+                create: false,
+                sortField: false,
+                maxOptions: 50,
+                placeholder: el.querySelector('option[value=""]') ? el.querySelector('option[value=""]').innerText : 'Select an option...'
+            });
+        });
+    });
+</script>
+<style>
+    /* Atelier Theme overrides for Tom Select */
+    .ts-wrapper {
+        margin-bottom: 0 !important;
+    }
+    
+    /* Main Dropdown Button Box */
+    .ts-wrapper .ts-control {
+        background-color: #ffffff !important; 
+        border: 2px solid #e2e8f0 !important; 
+        border-radius: 0.75rem !important; 
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+        padding: 0 1rem !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    .ts-wrapper.focus .ts-control {
+        border-color: #ef4444 !important; /* Atelier Red */
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1) !important;
+    }
+    
+    .ts-wrapper .ts-control > input {
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+    }
+    
+    /* Dropdown Pane */
+    .ts-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 1rem !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        background-color: #ffffff !important;
+        padding: 0.5rem !important;
+        margin-top: 0.5rem !important;
+        z-index: 50 !important;
+    }
+    
+    /* Optgroup label */
+    .ts-dropdown .optgroup-header {
+        font-size: 0.7rem !important;
+        font-weight: 900 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        padding: 0.5rem 1rem !important;
+        background: transparent !important;
+    }
+    
+    /* Normal Items */
+    .ts-dropdown .option {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        padding: 0.75rem 1rem !important;
+        border-radius: 0.5rem !important;
+        transition: all 0.2s !important;
+        cursor: pointer !important;
+    }
+    
+    /* Hover / Active */
+    .ts-dropdown .active {
+        background-color: #fee2e2 !important; /* red-100 */
+        color: #991b1b !important; /* red-800 */
+    }
+</style>
+</body>
+
+</html>

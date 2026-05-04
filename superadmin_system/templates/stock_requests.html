@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Requests | RetailOS{% endblock %}
+
+{% block header_title %}Inventory Requests{% endblock %}
+
+{% block main_content %}
+<header class="flex justify-between items-end">
+    <div>
+        <div class="flex items-center space-x-2 text-primary font-semibold mb-2">
+            <a href="{% url 'dashboard' %}" class="hover:underline text-xs">Dashboard</a>
+            <span class="text-xs">/</span>
+            <span class="text-on-surface-variant text-xs">Stock Requests</span>
+        </div>
+        <h2 class="text-2xl font-bold text-on-surface tracking-tight">Branch Stock Requests</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Review and process inventory requirements from all branches.</p>
+    </div>
+</header>
+
+<div class="mt-8 space-y-4">
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-4 font-bold text-gray-700">Request ID</th>
+                    <th class="px-6 py-4 font-bold text-gray-700">Branch</th>
+                    <th class="px-6 py-4 font-bold text-gray-700">Date</th>
+                    <th class="px-6 py-4 font-bold text-gray-700">Items</th>
+                    <th class="px-6 py-4 font-bold text-gray-700">Status</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for request in stock_requests %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4 font-bold text-on-surface">#{{ request.id.hex|slice:":8"|upper }}</td>
+                    <td class="px-6 py-4">
+                        <div class="font-semibold text-on-surface">{{ request.branch.name }}</div>
+                    </td>
+                    <td class="px-6 py-4 text-on-surface-variant">{{ request.created_at|date:"M d, Y" }}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 bg-blue-50 text-blue-600 rounded-md font-bold">{{ request.items.count }} items</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase border 
+                            {% if request.status == 'pending' %}bg-amber-50 text-amber-700 border-amber-200
+                            {% elif request.status == 'approved' %}bg-green-50 text-green-700 border-green-200
+                            {% elif request.status == 'rejected' %}bg-red-50 text-red-700 border-red-200
+                            {% else %}bg-gray-50 text-gray-600 border-gray-200{% endif %}">
+                            {{ request.status }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-right space-x-2">
+                        <button onclick="viewRequestDetails('{{ request.id }}')" 
+                            class="p-2 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-lg transition-all" title="View Details">
+                            <span class="material-symbols-outlined text-base">visibility</span>
+                        </button>
+                        <a href="{% url 'stock_request_pdf' request.id %}" 
+                            class="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-all inline-block" title="Download PDF">
+                            <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="px-6 py-12 text-center text-on-surface-variant">
+                        <span class="material-symbols-outlined text-4xl mb-2 text-gray-300">shopping_cart</span>
+                        <p class="font-medium">No stock requests found.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Request Details Modal -->
+<div id="requestDetailsModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="bg-surface-container-lowest w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+        <div class="p-8 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <div>
+                <h3 class="text-xl font-black text-on-surface" id="modalRequestTitle">Stock Request Details</h3>
+                <p class="text-xs text-on-surface-variant mt-1" id="modalRequestSub">Review items and requirements.</p>
+            </div>
+            <button onclick="toggleModal('requestDetailsModal', false)" class="text-gray-400 hover:text-gray-600">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="p-8 max-h-[60vh] overflow-y-auto" id="modalItemsList">
+            <!-- Items will be populated via JS or pre-rendered if simple -->
+            <p class="text-center text-gray-500 italic">Select a request to see details.</p>
+        </div>
+        <div class="p-8 border-t border-gray-100 flex justify-end bg-gray-50">
+            <button onclick="toggleModal('requestDetailsModal', false)" 
+                class="px-6 py-2 bg-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-300 transition-all">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleModal(modalId, show) {
+        const modal = document.getElementById(modalId);
+        modal.classList.toggle('hidden', !show);
+        document.body.style.overflow = show ? 'hidden' : 'auto';
+    }
+
+    function viewRequestDetails(requestId) {
+        // In a real app, you'd fetch this via AJAX. 
+        // For now, we'll suggest downloading the PDF for full details.
+        alert("Fetching details for request " + requestId.slice(0,8) + "... \nFor now, please use the PDF Download button to view full request information.");
+    }
+
+    window.onclick = function(event) {
+        if (event.target.classList.contains('fixed')) {
+            toggleModal('requestDetailsModal', false);
+        }
+    }
+</script>
+{% endblock %}

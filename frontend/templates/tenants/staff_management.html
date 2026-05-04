@@ -1,0 +1,117 @@
+{% extends "tenants/base.html" %}
+
+{% block title %}Staff Management | RetailOS{% endblock %}
+
+{% block header_title %}Staff & Employees{% endblock %}
+
+{% block main_content %}
+<div class="space-y-8">
+    <header class="flex justify-between items-end">
+        <div>
+            <h2 class="text-3xl font-bold text-on-surface tracking-tight">Branch Staff</h2>
+            <p class="text-on-surface-variant mt-1">Manage employee accounts and roles for {{ branch.name }}.</p>
+        </div>
+        <button onclick="toggleModal('addStaffModal', true)"
+            class="px-5 py-2.5 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-lg shadow-lg shadow-primary-container/20 hover:scale-105 active:scale-95 transition-all flex items-center space-x-2 text-xs">
+            <span class="material-symbols-outlined text-sm">person_add</span>
+            <span>New Employee</span>
+        </button>
+    </header>
+
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 overflow-hidden">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant/10">
+                    <th class="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant tracking-widest">Username</th>
+                    <th class="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant tracking-widest">Job Title</th>
+                    <th class="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant tracking-widest">Joined Date</th>
+                    <th class="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant tracking-widest text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/5">
+                {% for emp in employees %}
+                <tr class="hover:bg-surface-container-low/50 transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center text-white font-bold text-xs uppercase">
+                                {{ emp.user.username|slice:":1" }}
+                            </div>
+                            <span class="font-bold text-on-surface">{{ emp.user.username }}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2.5 py-1 bg-surface-container-high text-on-surface text-[10px] font-bold rounded-full uppercase">
+                            {{ emp.get_job_title_display }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-xs text-on-surface-variant">
+                        {{ emp.created_at|date:"M d, Y" }}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button class="text-outline hover:text-primary transition-colors">
+                            <span class="material-symbols-outlined text-xl">more_vert</span>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-on-surface-variant italic">
+                        No staff members registered for this branch yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Staff Modal -->
+<div id="addStaffModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+        <div class="p-8 space-y-6 text-left">
+            <div class="flex justify-between items-start border-b border-gray-100 pb-4">
+                <div>
+                    <h3 class="text-2xl font-black text-on-surface">Register Staff</h3>
+                    <p class="text-xs text-on-surface-variant mt-1">Create a new login for branch operations.</p>
+                </div>
+                <button onclick="toggleModal('addStaffModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form method="POST" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Username</label>
+                    <input type="text" name="username" required placeholder="e.g. jdoe_nyc"
+                        class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Password</label>
+                    <input type="password" name="password" required placeholder="••••••••"
+                        class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Job Role</label>
+                    <select name="role" class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-semibold">
+                        <option value="sales">Sales Associate</option>
+                        <option value="manager">Branch Manager</option>
+                        <option value="technician">Technician</option>
+                    </select>
+                </div>
+                <button type="submit"
+                    class="w-full py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    Create Employee Account
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleModal(id, show) {
+    const m = document.getElementById(id);
+    if(show) m.classList.remove('hidden');
+    else m.classList.add('hidden');
+}
+</script>
+{% endblock %}

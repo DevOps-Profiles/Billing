@@ -1,0 +1,445 @@
+{% extends "tenants/base.html" %}
+
+{% block title %}Branch Management | RetailOS{% endblock %}
+
+{% block header_title %}Branch Operations{% endblock %}
+
+{% block main_content %}
+<header class="flex justify-between items-end">
+    <div>
+        <div class="flex items-center space-x-2 text-primary font-semibold mb-2">
+            <a href="{% url 'tenants:dashboard' %}" class="hover:underline text-xs">Dashboard</a>
+            <span class="text-xs">/</span>
+            <span class="text-on-surface-variant text-xs">Branch Management</span>
+        </div>
+        <h2 class="text-2xl font-bold text-on-surface tracking-tight">Manage Branches</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5 whitespace-nowrap">Add, monitor, and configure retail locations.</p>
+    </div>
+    <div class="flex space-x-2">
+        <button onclick="toggleModal('addBranchModal', true)"
+            class="px-4 py-2 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-lg shadow-lg shadow-primary-container/20 hover:scale-105 active:scale-95 transition-all flex items-center space-x-1.5 text-xs">
+            <span class="material-symbols-outlined text-sm">add_circle</span>
+            <span>New Branch</span>
+        </button>
+        <button onclick="toggleModal('addBranchAdminModal', true)"
+            class="px-4 py-2 bg-white text-primary border border-primary font-black rounded-lg shadow-sm hover:bg-red-50 active:scale-95 transition-all flex items-center space-x-1.5 text-xs">
+            <span class="material-symbols-outlined text-sm">person_add</span>
+            <span>New Branch Admin</span>
+        </button>
+        {% if user.is_superuser %}
+        <button onclick="toggleModal('addGlobalAdminModal', true)"
+            class="px-4 py-2 bg-on-surface text-white font-black rounded-lg shadow-lg hover:opacity-90 active:scale-95 transition-all flex items-center space-x-1.5 text-xs">
+            <span class="material-symbols-outlined text-sm">admin_panel_settings</span>
+            <span>New Global Admin</span>
+        </button>
+        {% endif %}
+    </div>
+</header>
+
+<div class="space-y-4 mt-8">
+    <h3 class="text-xs font-bold text-on-surface uppercase tracking-wider">Global System Administrators</h3>
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-3 font-bold text-gray-700">Admin Username</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Capabilities</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Created At</th>
+                    <th class="px-6 py-3 font-bold text-gray-700 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for gadmin in global_admins %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4 font-bold text-on-surface">{{ gadmin.user.username }}</td>
+                    <td class="px-6 py-4">
+                        {% if gadmin.can_generate_keys %}
+                        <span class="px-2 py-0.5 bg-red-50 text-red-700 text-[9px] font-black uppercase rounded-full border border-red-200">Key Gen</span>
+                        {% endif %}
+                        <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-[9px] font-black uppercase rounded-full border border-gray-200">Global Access</span>
+                    </td>
+                    <td class="px-6 py-4 text-on-surface-variant italic">{{ gadmin.created_at|date:"M d, Y" }}</td>
+                    <td class="px-6 py-4 text-right flex justify-end items-center space-x-2">
+                        <button class="p-1.5 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-lg transition-all">
+                            <span class="material-symbols-outlined text-base">shield_person</span>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-on-surface-variant">
+                        <p class="font-medium text-xs text-gray-400 italic">No additional global admins configured.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="space-y-4 mt-6">
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-3 font-bold text-gray-700">Branch Name</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Contact</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Status</th>
+                    <th class="px-6 py-3 font-bold text-gray-700 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for branch in branches %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4">
+                        <div class="font-bold text-on-surface">{{ branch.name }}</div>
+                    </td>
+                    <td class="px-6 py-4 text-on-surface-variant truncate max-w-[200px]">{{ branch.contact_info|default:"No info" }}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-0.5 {% if branch.status == 'active' %}bg-green-50 text-green-700{% else %}bg-gray-100 text-gray-600{% endif %} text-[10px] font-black uppercase rounded-full border border-current/10">
+                            {{ branch.status }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-right flex justify-end items-center space-x-2">
+                        <button onclick="openEditModal('{{ branch.id }}', '{{ branch.name|escapejs }}', '{{ branch.contact_info|escapejs }}', '{{ branch.status }}')" 
+                            class="p-1.5 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-primary rounded-lg transition-all">
+                            <span class="material-symbols-outlined text-base">edit</span>
+                        </button>
+                        <button onclick="confirmDelete('{{ branch.id }}', '{{ branch.name|escapejs }}')" 
+                            class="p-1.5 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-lg transition-all">
+                            <span class="material-symbols-outlined text-base">delete</span>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-on-surface-variant">
+                        <span class="material-symbols-outlined text-3xl mb-2 text-gray-300">store</span>
+                        <p class="font-medium text-xs">No branches found. Start by adding one.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="space-y-4 mt-8">
+    <h3 class="text-xs font-bold text-on-surface uppercase tracking-wider">Branch Admins</h3>
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-3 font-bold text-gray-700">Admin ID</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Assigned Branch</th>
+                    <th class="px-6 py-3 font-bold text-gray-700">Created At</th>
+                    <th class="px-6 py-3 font-bold text-gray-700 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for admin in branch_admins %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4 font-bold text-on-surface">{{ admin.user.username }}</td>
+                    <td class="px-6 py-4 text-on-surface-variant">{{ admin.branch.name }}</td>
+                    <td class="px-6 py-4 text-on-surface-variant italic">{{ admin.created_at|date:"M d, Y" }}</td>
+                    <td class="px-6 py-4 text-right flex justify-end items-center space-x-2">
+                        <button class="p-1.5 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-lg transition-all">
+                            <span class="material-symbols-outlined text-base">person_remove</span>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-on-surface-variant">
+                        <span class="material-symbols-outlined text-3xl mb-2 text-gray-300">person_off</span>
+                        <p class="font-medium text-xs">No branch admins created yet.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+    <!-- Add Branch Modal -->
+    <div id="addBranchModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+            <div class="p-8 space-y-6">
+                <div class="flex justify-between items-start border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="text-2xl font-black text-on-surface">Add New Branch</h3>
+                        <p class="text-xs text-on-surface-variant mt-1">Register a new retail location.</p>
+                    </div>
+                    <button onclick="toggleModal('addBranchModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <form method="POST" action="{% url 'tenants:branch_manage' %}" class="space-y-5 text-left">
+                    {% csrf_token %}
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Branch Name</label>
+                            <input type="text" name="name" required placeholder="e.g. Downtown Store"
+                                class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Contact Details</label>
+                            <textarea name="contact_info" rows="3" placeholder="Address, Phone, etc."
+                                class="w-full bg-gray-50 border-0 rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Initial Status</label>
+                            <select name="status" class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-semibold">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit"
+                        class="w-full py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                        Create Branch
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Branch Admin Modal -->
+    <div id="addBranchAdminModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+            <div class="p-8 space-y-6">
+                <div class="flex justify-between items-start border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="text-2xl font-black text-on-surface">Create Branch Admin</h3>
+                        <p class="text-xs text-on-surface-variant mt-1">Provide access to a specific branch.</p>
+                    </div>
+                    <button onclick="toggleModal('addBranchAdminModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <form action="{% url 'tenants:branch_admin_create' %}" method="POST" class="space-y-5 text-left">
+                    {% csrf_token %}
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Admin ID (Username)</label>
+                            <input type="text" name="username" required placeholder="admin_name"
+                                class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Password</label>
+                            <input type="password" name="password" required placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                                class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                        </div>
+                        <div class="relative">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Select Branch</label>
+                            <div class="relative">
+                                <div id="branchSelectorTrigger" onclick="toggleDropdown('branchDropdown')" 
+                                    class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 flex items-center justify-between cursor-pointer focus:ring-2 focus:ring-primary-container/20 transition-all font-medium text-sm">
+                                    <span id="selectedBranchName" class="text-gray-400">Choose a branch...</span>
+                                    <span class="material-symbols-outlined text-gray-400">expand_more</span>
+                                </div>
+                                <input type="hidden" name="branch_id" id="selectedBranchId" required>
+                                <div id="branchDropdown" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-gray-100 z-[110] overflow-hidden">
+                                    <div class="p-2 border-b border-gray-50">
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-sm">search</span>
+                                            <input type="text" id="branchSearch" placeholder="Search..." 
+                                                class="w-full pl-9 pr-3 py-1.5 bg-gray-50 border-0 rounded-lg text-xs focus:ring-1 focus:ring-primary-container/20">
+                                        </div>
+                                    </div>
+                                    <ul id="branchList" class="max-h-48 overflow-y-auto py-1">
+                                        {% for branch in branches %}
+                                        <li class="branch-option px-4 py-2 hover:bg-red-50 cursor-pointer transition-colors flex items-center space-x-2"
+                                            onclick="selectBranch('{{ branch.id }}', '{{ branch.name|escapejs }}')"
+                                            data-name="{{ branch.name|lower }}">
+                                            <span class="material-symbols-outlined text-gray-400 text-sm">store</span>
+                                            <span class="text-xs font-semibold text-on-surface">{{ branch.name }}</span>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit"
+                        class="w-full py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                        Create Admin Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Global Admin Modal -->
+    <div id="addGlobalAdminModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+            <div class="p-8 space-y-6">
+                <div class="flex justify-between items-start border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="text-2xl font-black text-on-surface">Create Global Admin</h3>
+                        <p class="text-xs text-on-surface-variant mt-1">Independent staff with system-wide access.</p>
+                    </div>
+                    <button onclick="toggleModal('addGlobalAdminModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <form action="{% url 'tenants:global_admin_create' %}" method="POST" class="space-y-5 text-left">
+                    {% csrf_token %}
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Username</label>
+                            <input type="text" name="username" required placeholder="global_staff"
+                                class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Password</label>
+                            <input type="password" name="password" required placeholder="••••••••"
+                                class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                        </div>
+                        <div class="p-4 bg-red-50/50 rounded-xl border border-red-100/50 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="material-symbols-outlined text-red-600">key</span>
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-tighter text-on-surface">License Key Authority</p>
+                                    <p class="text-[9px] text-on-surface-variant">Allow generating branch licenses</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input name="can_generate_keys" class="sr-only peer" type="checkbox" />
+                                <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit"
+                        class="w-full py-4 bg-on-surface text-white font-black rounded-xl shadow-xl hover:opacity-90 active:scale-95 transition-all">
+                        Provision Admin Access
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Branch Modal -->
+    <div id="editBranchModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+            <div class="p-8 space-y-6 text-left">
+                <h3 class="text-2xl font-black text-on-surface">Edit Branch</h3>
+                <form id="editForm" method="POST" action="" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Branch Name</label>
+                        <input type="text" id="editName" name="name" required class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Contact Details</label>
+                        <textarea id="editContact" name="contact_info" rows="2" class="w-full bg-gray-50 border-0 rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-medium"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Status</label>
+                        <select id="editStatus" name="status" class="w-full h-12 bg-gray-50 border-0 rounded-xl px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary-container/20 transition-all font-semibold">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-4 bg-primary text-white font-black rounded-xl shadow-lg transition-all">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-surface-container-lowest w-full max-w-sm rounded-[2rem] shadow-2xl border border-white/20">
+            <div class="p-10 text-center space-y-6">
+                <div class="mx-auto w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">warning</span>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-xl font-bold text-on-surface">Confirm Deletion</h3>
+                    <p class="text-on-surface-variant text-sm leading-relaxed">
+                        Permanently delete <span id="deleteBranchName" class="font-bold text-on-surface underline"></span>? This action cannot be undone.
+                    </p>
+                </div>
+                <form id="deleteForm" method="POST" action="" class="flex gap-3 pt-2">
+                    {% csrf_token %}
+                    <button type="button" onclick="toggleModal('deleteModal', false)"
+                        class="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-on-surface font-bold rounded-xl transition-all">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg transition-all">
+                        Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleModal(modalId, show) {
+        const modal = document.getElementById(modalId);
+        if (show) {
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; 
+        } else {
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function openEditModal(id, name, contact, status) {
+        document.getElementById('editName').value = name;
+        document.getElementById('editContact').value = contact;
+        document.getElementById('editStatus').value = status;
+        document.getElementById('editForm').action = `/branches/edit/${id}/`;
+        toggleModal('editBranchModal', true);
+    }
+
+    function confirmDelete(branchId, branchName) {
+        document.getElementById('deleteBranchName').textContent = branchName;
+        document.getElementById('deleteForm').action = `/branches/delete/${branchId}/`;
+        toggleModal('deleteModal', true);
+    }
+
+    window.onclick = function (event) {
+        if (event.target.classList.contains('fixed')) {
+            const modals = ['addBranchModal', 'addBranchAdminModal', 'deleteModal', 'editBranchModal'];
+            modals.forEach(m => toggleModal(m, false));
+        }
+        if (!event.target.closest('#branchSelectorTrigger') && !event.target.closest('#branchDropdown')) {
+            document.getElementById('branchDropdown').classList.add('hidden');
+        }
+    }
+
+    function toggleDropdown(dropdownId) {
+        const dropdown = document.getElementById(dropdownId);
+        dropdown.classList.toggle('hidden');
+        if (!dropdown.classList.contains('hidden')) {
+            document.getElementById('branchSearch').focus();
+        }
+    }
+
+    function selectBranch(id, name) {
+        document.getElementById('selectedBranchId').value = id;
+        const triggerText = document.getElementById('selectedBranchName');
+        triggerText.textContent = name;
+        triggerText.classList.remove('text-gray-400');
+        triggerText.classList.add('text-on-surface');
+        document.getElementById('branchDropdown').classList.add('hidden');
+    }
+
+    document.getElementById('branchSearch').oninput = function () {
+        const filter = this.value.toLowerCase();
+        const options = document.querySelectorAll('.branch-option');
+        options.forEach(option => {
+            const name = option.getAttribute('data-name');
+            option.classList.toggle('hidden', !name.includes(filter));
+        });
+    };
+</script>
+{% endblock %}
+

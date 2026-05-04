@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Atelier Admin - Branch Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+        <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--background);
+            color: #191c1d;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Unified Rail Sidebar */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        .nav-item         .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important; 
+            font-size: 1.25rem; 
+            margin-right: 0.75rem; 
+        }
+
+        .sidebar-footer { padding: 0 1.5rem; margin-top: auto; }
+        .user-pill { display: flex; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 14px; margin-bottom: 1rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; }
+        .user-meta { margin-left: 0.75rem; min-width: 0; }
+        .user-name { font-size: 0.75rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 0.625rem; color: #16a34a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-nav { 
+            height: 72px; 
+            padding: 0 2.5rem; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 1px solid var(--outline-variant); 
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+                .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important;
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-fixed selection:text-on-primary-fixed">
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Branch Manager Dashboard</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'branch_dashboard' %}" class="nav-item active">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_inventory' %}" class="nav-item">
+                <span class="material-symbols-outlined">inventory_2</span> New Stock
+            </a>
+
+            <a href="{% url 'requisition' %}" class="nav-item">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'employee_manager' %}" class="nav-item">
+                <span class="material-symbols-outlined">badge</span> Employees
+            </a>
+            <a href="{% url 'branch_reports' %}" class="nav-item">
+                <span class="material-symbols-outlined">assessment</span> Reports
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+                <div class="user-meta">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-status">Online</span>
+                </div>
+            </div>
+            <a href="{% url 'login' %}?logout=1" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #94a3b8; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+    <div class="workspace">
+        <header class="top-nav">
+            <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em;">Store Overview • {{ user.employee.branch.name|default:"Downtown Branch" }}</div>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div id="sync-status" style="display: flex; align-items: center; gap: 0.5rem; color: #16a34a; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">check_circle</span>
+                    Cloud Connected
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined" style="color: #64748b; cursor: pointer;">notifications</span>
+                    <span style="position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%;"></span>
+                </div>
+            </div>
+        </header>
+<main class="p-8 space-y-8 max-w-7xl">
+
+<div class="flex flex-col gap-1">
+<h2 class="text-3xl font-bold tracking-tight text-on-surface">Store Overview</h2>
+<p class="text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-red-600">location_on</span>
+                    Downtown Branch • Late Morning Session
+                </p>
+</div>
+<!-- Hero Stats Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-outline-variant/10 flex flex-col justify-between group hover:translate-y-[-2px] transition-transform">
+<div class="flex justify-between items-start mb-4">
+<span class="text-on-surface-variant text-sm font-semibold tracking-wide uppercase opacity-70">Weekly Revenue</span>
+<div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-600">
+<span class="material-symbols-outlined">payments</span>
+</div>
+</div>
+<div>
+<p class="text-3xl font-bold text-red-600 tracking-tight">₹{{ stats.revenue|floatformat:0 }}</p>
+<p class="text-xs mt-1 text-emerald-600 font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">trending_up</span>
+                            {{ stats.target_progress }}% of target
+                        </p>
+</div>
+</div>
+
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-outline-variant/10 flex flex-col justify-between group hover:translate-y-[-2px] transition-transform">
+<div class="flex justify-between items-start mb-4">
+<span class="text-on-surface-variant text-sm font-semibold tracking-wide uppercase opacity-70">Total Inventory</span>
+<div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+<span class="material-symbols-outlined">inventory_2</span>
+</div>
+</div>
+<div>
+<p class="text-3xl font-bold text-blue-600 tracking-tight">{{ stats.stock_qty }}</p>
+<p class="text-[10px] mt-1 text-on-surface-variant/40 font-bold uppercase tracking-widest">Active SKU Units</p>
+</div>
+</div>
+
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-outline-variant/10 flex flex-col justify-between group hover:translate-y-[-2px] transition-transform">
+<div class="flex justify-between items-start mb-4">
+<span class="text-on-surface-variant text-sm font-semibold tracking-wide uppercase opacity-70">Stock Value</span>
+<div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+</div>
+</div>
+<div>
+<p class="text-3xl font-bold text-emerald-600 tracking-tight">₹{{ stats.stock_value|floatformat:0 }}</p>
+<p class="text-[10px] mt-1 text-on-surface-variant/40 font-bold uppercase tracking-widest">Book Asset Valuation</p>
+</div>
+</div>
+
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-outline-variant/10 flex flex-col justify-between group hover:translate-y-[-2px] transition-transform">
+<div class="flex justify-between items-start mb-4">
+<span class="text-on-surface-variant text-sm font-semibold tracking-wide uppercase opacity-70">Restock Alerts</span>
+<div class="w-10 h-10 rounded-lg {% if stats.low_stock_count > 0 %}bg-orange-50 text-orange-600{% else %}bg-gray-50 text-gray-400{% endif %} flex items-center justify-center">
+<span class="material-symbols-outlined">warning</span>
+</div>
+</div>
+<div>
+<p class="text-3xl font-bold {% if stats.low_stock_count > 0 %}text-orange-600{% else %}text-on-surface-variant/40{% endif %} tracking-tight">{{ stats.low_stock_count }}</p>
+<p class="text-[10px] mt-1 {% if stats.low_stock_count > 0 %}text-orange-600{% else %}text-on-surface-variant/40{% endif %} font-bold uppercase tracking-widest">Items Below Threshold</p>
+</div>
+</div>
+</div>
+
+<!-- Middle Section: Sales Performance & Quick Actions -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Sales Performance Chart Mockup -->
+    <div class="lg:col-span-2 bg-surface-container-lowest rounded-xl p-8 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+        <div class="flex justify-between items-end mb-10">
+            <div>
+                <h3 class="text-xl font-black text-on-surface tracking-tight">Weekly Sales Performance</h3>
+                <p class="text-sm text-on-surface-variant font-medium">Rolling 7-day revenue analysis for {{ branch.name }}</p>
+            </div>
+            <div class="text-right">
+                <span class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/40">Weekly Target</span>
+                <p class="text-2xl font-black text-on-surface-variant/80">₹{{ stats.target|floatformat:0 }}</p>
+            </div>
+        </div>
+        <div class="space-y-4">
+            <div class="flex justify-between text-sm font-bold">
+                <span class="text-on-surface-variant uppercase tracking-wider text-[10px]">Current Target Progress ({{ stats.target_progress }}%)</span>
+                <span class="text-red-600 font-extrabold tracking-tight">₹{{ stats.revenue|floatformat:0 }} / ₹{{ stats.target|floatformat:0 }}</span>
+            </div>
+            <div class="w-full h-4 bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-red-600 to-black rounded-full shadow-sm transition-all duration-1000" style="width: {{ stats.target_progress }}%"></div>
+            </div>
+        </div>
+        <div class="mt-10 grid grid-cols-7 gap-3 items-end h-40 border-b-2 border-slate-100 pb-2">
+            {% for stat in weekly_stats %}
+            <div style="height: {% if stat.revenue > 0 %}{% widthratio stat.revenue stats.target 100 %}{% else %}2{% endif %}%;"
+                 class="w-full rounded-t-lg relative group transition-all duration-700 ease-out flex items-end justify-center
+                        {% if forloop.last %}bg-gradient-to-t from-red-600 to-red-400 shadow-lg shadow-red-500/30{% else %}bg-slate-200 hover:bg-slate-300{% endif %}">
+                <div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white font-bold tracking-widest text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-lg pointer-events-none">₹{{ stat.revenue|floatformat:0 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="grid grid-cols-7 mt-4 text-[10px] text-on-surface-variant/40 font-bold uppercase text-center tracking-tighter">
+            {% for stat in weekly_stats %}
+            <span class="{% if forloop.last %}text-red-600{% endif %}">{{ stat.day }}</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="space-y-6">
+        <div class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+            <h3 class="text-sm font-bold uppercase tracking-widest text-on-surface-variant/60 mb-6">Quick Actions</h3>
+            <div class="space-y-3">
+                <a href="{% url 'employee_manager' %}" class="w-full flex items-center justify-between p-4 bg-surface-container-low hover:bg-red-50 transition-colors rounded-xl text-left group border border-transparent hover:border-red-600/20">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-red-600">person_add</span>
+                        <span class="text-sm font-semibold">Register Employee</span>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant/30 group-hover:translate-x-1 group-hover:text-red-600 transition-all">chevron_right</span>
+                </a>
+
+                <a href="{% url 'requisition' %}" class="w-full flex items-center justify-between p-4 bg-surface-container-low hover:bg-red-50 transition-colors rounded-xl text-left group border border-transparent hover:border-red-600/20">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-red-600">add_shopping_cart</span>
+                        <span class="text-sm font-semibold">Requisition Stock</span>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant/30 group-hover:translate-x-1 group-hover:text-red-600 transition-all">chevron_right</span>
+                </a>
+                
+                <a href="{% url 'employee_manager' %}" class="w-full flex items-center justify-between p-4 bg-surface-container-low hover:bg-red-50 transition-colors rounded-xl text-left group border border-transparent hover:border-red-600/20">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-red-600">history_edu</span>
+                        <span class="text-sm font-semibold">Employee Log</span>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant/30 group-hover:translate-x-1 group-hover:text-red-600 transition-all">chevron_right</span>
+                </a>
+                
+                <a href="{% url 'branch_reports' %}" class="w-full flex items-center justify-between p-4 bg-surface-container-low hover:bg-red-50 transition-colors rounded-xl text-left group border border-transparent hover:border-red-600/20">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-red-600">summarize</span>
+                        <span class="text-sm font-semibold">Closing Report</span>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant/30 group-hover:translate-x-1 group-hover:text-red-600 transition-all">chevron_right</span>
+                </a>
+            </div>
+        </div>
+        <!-- Alerts removed per user request -->
+    </div>
+</div>
+<!-- Live Sales Tracker Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden mb-8">
+<div class="px-8 py-6 border-b border-surface-variant/50 flex justify-between items-center bg-red-50/30">
+    <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-red-600">receipt_long</span>
+        <h3 class="text-lg font-bold text-on-surface">Live Sales Tracker</h3>
+    </div>
+    <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+        <span class="text-xs font-semibold text-red-600 uppercase tracking-widest">Live Node Monitoring</span>
+    </div>
+</div>
+<div class="overflow-x-auto">
+    <table class="w-full text-left">
+    <thead>
+    <tr class="bg-surface-container-low/50">
+        <th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Invoice ID</th>
+        <th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Processed By</th>
+        <th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Customer</th>
+        <th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Timestamp</th>
+        <th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60 text-right">Amount</th>
+    </tr>
+    </thead>
+    <tbody class="divide-y divide-surface-variant/30">
+    {% for sale in recent_sales %}
+    <tr class="hover:bg-red-50/20 transition-colors group">
+        <td class="px-8 py-4">
+            <span class="font-mono text-xs font-bold text-red-600">#INV-{{ sale.id|stringformat:"06d" }}</span>
+        </td>
+        <td class="px-8 py-4">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded bg-black flex items-center justify-center text-[10px] text-white font-bold">{{ sale.employee.user.username|slice:":1"|upper }}</div>
+                <span class="text-sm font-bold text-on-surface">{{ sale.employee.user.username }}</span>
+            </div>
+        </td>
+        <td class="px-8 py-4 text-sm text-on-surface-variant font-medium">{{ sale.customer_name|default:"Walk-in Customer" }}</td>
+        <td class="px-8 py-4 text-xs text-on-surface-variant/70">{{ sale.timestamp|date:"H:i:s" }}</td>
+        <td class="px-8 py-4 text-right">
+            <span class="font-black text-on-surface">₹{{ sale.total_amount|floatformat:2 }}</span>
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="5" class="px-8 py-10 text-center text-sm text-on-surface-variant italic">No transactions detected at this node in the current session.</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    </table>
+</div>
+</div>
+
+<!-- Employee Leaderboard Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden">
+<div class="px-8 py-6 border-b border-surface-variant/50 flex justify-between items-center">
+<h3 class="text-lg font-bold text-on-surface">Active Employee Leaderboard</h3>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Real-time status</span>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-container-low/50">
+<th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Employee</th>
+<th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Sales Today</th>
+<th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Customer Rating</th>
+<th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Status</th>
+<th class="px-8 py-4 text-xs font-bold uppercase tracking-widest text-on-surface-variant/60">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant/30">
+{% for emp in top_employees %}
+<tr class="hover:bg-red-50/30 transition-colors group">
+<td class="px-8 py-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container overflow-hidden flex items-center justify-center font-bold text-lg text-white bg-black">
+    {{ emp.user.username|slice:":1"|upper }}
+</div>
+<div>
+<p class="font-bold text-sm text-on-surface">{{ emp.user.username }}</p>
+<p class="text-xs text-on-surface-variant/60 italic">{{ emp.get_role_display }}</p>
+</div>
+</div>
+</td>
+<td class="px-8 py-5">
+<p class="font-bold text-on-surface">₹{{ emp.sales_today|default:0|floatformat:0 }}</p>
+</td>
+<td class="px-8 py-5">
+<div class="flex items-center gap-1 text-red-600">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-bold text-sm">{% if forloop.counter <= 3 %}4.9{% else %}4.7{% endif %}</span>
+</div>
+</td>
+<td class="px-8 py-5">
+<span class="px-3 py-1 bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase rounded-full">Active</span>
+</td>
+<td class="px-8 py-5">
+<button class="material-symbols-outlined text-on-surface-variant/40 hover:text-red-600 transition-colors">more_vert</button>
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="px-8 py-8 text-center text-sm text-on-surface-variant italic">No employees found.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<div class="px-8 py-4 bg-surface-container-low/20 flex justify-center border-t border-surface-variant/30">
+<a href="{% url 'employee_manager' %}" class="text-xs font-bold uppercase tracking-widest text-red-600 hover:underline">View Full Staff Schedule</a>
+</div>
+</div>
+</div>
+</main>
+</div>
+
+    <dialog id="addEmployeeModal" class="p-0 rounded-3xl shadow-2xl bg-surface-container-lowest border border-outline-variant/10 w-full max-w-lg backdrop:bg-black/40 backdrop:backdrop-blur-sm overflow-hidden font-['Inter']">
+        <div class="p-8">
+            <div class="flex justify-between items-start mb-8">
+                <div>
+                    <h3 class="text-2xl font-bold tracking-tight text-on-surface">Authorize Personnel</h3>
+                    <p class="text-sm text-on-surface-variant mt-1">Register New Shift Employee | Local Node Security</p>
+                </div>
+                <button onclick="this.closest('dialog').close()" class="material-symbols-outlined text-on-surface-variant/50 hover:text-red-600 transition-colors">close</button>
+            </div>
+            
+            <form method="POST" class="space-y-6">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_employee">
+                
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-on-surface uppercase tracking-widest">Username</label>
+                    <input name="username" type="text" placeholder="e.g. sjenkins" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-2 focus:ring-red-600">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-on-surface uppercase tracking-widest">Password</label>
+                    <input name="password" type="password" placeholder="••••••••" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-2 focus:ring-red-600">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-on-surface uppercase tracking-widest">Authority Rank</label>
+                    <select name="role" required class="w-full h-12 px-4 bg-surface-container-low border-none rounded-xl text-sm focus:ring-2 focus:ring-red-600">
+                        <option value="EMPLOYEE">Standard Employee</option>
+                        <option value="STORE_MANAGER">Branch Manager</option>
+                    </select>
+                </div>
+
+                <div class="pt-4">
+                    <button type="submit" class="w-full h-12 bg-red-600 text-white rounded-xl font-bold uppercase tracking-widest hover:bg-black transition-colors flex items-center justify-center gap-2">
+                        Confirm Authority <span class="material-symbols-outlined text-sm">person_add</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    {% if messages %}
+    <div class="fixed bottom-10 right-10 z-[100] space-y-4">
+        {% for message in messages %}
+        <div class="p-6 bg-red-600 text-white rounded-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-right-10 duration-500">
+            <span class="material-symbols-outlined font-bold">verified_user</span>
+            <p class="text-sm font-bold tracking-tight">{{ message }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    <script>
+        setTimeout(() => {
+            const msgs = document.querySelectorAll('.fixed.bottom-10');
+            msgs.forEach(m => m.remove());
+        }, 5000);
+    </script>
+    {% endif %}
+</main>
+    </div>
+
+
+
+
+<!-- Custom TomSelect Dropdown Injection -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('select').forEach(function(el) {
+            new TomSelect(el, {
+                create: false,
+                sortField: false,
+                maxOptions: 50,
+                placeholder: el.querySelector('option[value=""]') ? el.querySelector('option[value=""]').innerText : 'Select an option...'
+            });
+        });
+    });
+</script>
+<style>
+    /* Atelier Theme overrides for Tom Select */
+    .ts-wrapper {
+        margin-bottom: 0 !important;
+    }
+    
+    /* Main Dropdown Button Box */
+    .ts-wrapper .ts-control {
+        background-color: #ffffff !important; 
+        border: 2px solid #e2e8f0 !important; 
+        border-radius: 0.75rem !important; 
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+        padding: 0 1rem !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    .ts-wrapper.focus .ts-control {
+        border-color: #ef4444 !important; /* Atelier Red */
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1) !important;
+    }
+    
+    .ts-wrapper .ts-control > input {
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+    }
+    
+    /* Dropdown Pane */
+    .ts-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 1rem !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        background-color: #ffffff !important;
+        padding: 0.5rem !important;
+        margin-top: 0.5rem !important;
+        z-index: 50 !important;
+    }
+    
+    /* Optgroup label */
+    .ts-dropdown .optgroup-header {
+        font-size: 0.7rem !important;
+        font-weight: 900 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        padding: 0.5rem 1rem !important;
+        background: transparent !important;
+    }
+    
+    /* Normal Items */
+    .ts-dropdown .option {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        padding: 0.75rem 1rem !important;
+        border-radius: 0.5rem !important;
+        transition: all 0.2s !important;
+        cursor: pointer !important;
+    }
+    
+    /* Hover / Active */
+    .ts-dropdown .active {
+        background-color: #fee2e2 !important; /* red-100 */
+        color: #991b1b !important; /* red-800 */
+    }
+</style>
+</body>
+
+</html>

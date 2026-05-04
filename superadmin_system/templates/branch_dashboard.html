@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Atelier Admin - Branch Dashboard</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}"/>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-surface": "#191c1d",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#c5c7c8",
+                        "on-surface-variant": "#564334",
+                        "surface-bright": "#f8f9fa",
+                        "surface-variant": "#e1e3e4",
+                        "surface-dim": "#d9dadb",
+                        "on-primary-container": "#410002",
+                        "secondary-fixed": "#e1e3e4",
+                        "primary-fixed": "#ffdad6",
+                        "inverse-on-surface": "#f0f1f2",
+                        "surface-tint": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "on-background": "#191c1d",
+                        "error": "#ba1a1a",
+                        "secondary-container": "#e1e3e4",
+                        "secondary": "#5c5f60",
+                        "primary": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#4c463b",
+                        "on-secondary-fixed": "#191c1d",
+                        "surface": "#f8f9fa",
+                        "tertiary-fixed-dim": "#cec5b7",
+                        "outline": "#897362",
+                        "on-tertiary-container": "#433e34",
+                        "outline-variant": "#ddc1ae",
+                        "surface-container": "#edeeef",
+                        "on-primary-fixed-variant": "#93000a",
+                        "primary-container": "#ffb4ab",
+                        "tertiary-fixed": "#ebe1d3",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-tertiary-fixed": "#1f1b12",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "surface-container-high": "#e7e8e9",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#626566",
+                        "on-primary": "#ffffff",
+                        "tertiary-container": "#b1a99c",
+                        "background": "#f8f9fa",
+                        "primary-fixed-dim": "#ffb4ab",
+                        "inverse-primary": "#ffb4ab",
+                        "tertiary": "#645e52",
+                        "on-primary-fixed": "#410002",
+                        "surface-container-low": "#f3f4f5",
+                        "on-secondary-fixed-variant": "#454748",
+                        "inverse-surface": "#2e3132"
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="selection:bg-red-600 selection:text-white">
+    {% csrf_token %}
+    <div class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <aside class="atelier-sidebar" id="mainSidebar">
+            <div class="sidebar-brand">
+                <div class="flex-1 overflow-hidden transition-all duration-300">
+                    <h1 class="text-xl font-extrabold leading-none">Atelier</h1>
+                    <p class="text-[9px] text-gray-400 font-black uppercase tracking-widest mt-1" id="sidebarRoleLabel">Branch Manager</p>
+                </div>
+                <!-- Toggle Button -->
+                <button onclick="toggleSidebar()" class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-black absolute -right-4 top-10 shadow-md border border-gray-100 z-50 group">
+                    <span id="toggleIcon" class="material-symbols-outlined text-sm transition-transform duration-300">chevron_left</span>
+                </button>
+            </div>
+
+             <nav class="nav-section" id="navContainer">
+                <!-- Items injected by JS -->
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="space-y-1">
+                    <a class="nav-item" onclick="showChangePassword()">
+                        <span class="material-symbols-outlined text-lg">lock_reset</span>
+                        <span class="text-sm font-medium">Change Password</span>
+                    </a>
+                    <a class="nav-item" onclick="logout()">
+                        <span class="material-symbols-outlined text-lg">logout</span>
+                        <span class="text-sm font-medium">Logout</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="atelier-main">
+            <!-- Top Header -->
+            <header class="h-16 border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 bg-white z-40">
+                <div class="relative w-96">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
+                    <input type="text" id="globalSearch" oninput="handleSearch(this.value)" placeholder="Search for local records..." class="w-full h-10 pl-10 pr-4 bg-gray-50 border-none rounded-lg text-sm outline-none focus:ring-1 focus:ring-gray-200">
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-4 text-gray-400">
+                        <div class="relative cursor-pointer hover:text-black" id="notificationBell" onclick="loadView('notifications')">
+                            <span class="material-symbols-outlined">notifications</span>
+                            <span id="notificationBadge" class="hidden absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full border-2 border-white"></span>
+                        </div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-gray-100 mx-2"></div>
+                    <div class="flex items-center gap-3 cursor-pointer group" onclick="loadView('profile')">
+                        <div class="text-right">
+                            <p class="text-xs font-bold group-hover:text-red-600 transition-colors" id="userName">Alex Mercer</p>
+                            <p class="text-[9px] text-gray-400 font-bold uppercase" id="userRoleHeader">Branch Manager</p>
+                        </div>
+                        <span class="material-symbols-outlined text-3xl group-hover:text-red-600 transition-colors">account_circle</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="dashboardContent">
+                <!-- Views injected by JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Inject Backend Context -->
+    <script id="userContext" type="application/json">
+        {{ user_json|safe }}
+    </script>
+
+    <script src="{% static 'js/branch_dashboard.js' %}"></script>
+</body>
+</html>

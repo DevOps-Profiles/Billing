@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Branch Stock Overview — Atelier Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --on-surface: #191c1d;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body { font-family: var(--font-main); background: var(--background); color: var(--on-surface); -webkit-font-smoothing: antialiased; display: flex; overflow-x: hidden; margin: 0; }
+
+        /* Classic Sidebar */
+        .sidebar {
+            width: 256px;
+            height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid #E5E7EB;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            padding: 1.5rem 0;
+            flex-shrink: 0;
+        }
+
+        .brand-zone { padding: 0 1.5rem; margin-bottom: 2.5rem; }
+        .brand-zone h1 { font-size: 1.25rem; font-weight: 800; color: #000; letter-spacing: -0.01em; }
+        .brand-zone p { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; color: #9CA3AF; letter-spacing: 0.15em; margin-top: 0.25rem; }
+
+        .nav-items { flex: 1; padding: 0 1rem; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748B;
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 0 12px 12px 0;
+            transition: all 0.2s;
+            margin-bottom: 0.25rem;
+            position: relative;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link.active { 
+            background: #F9FAFB; 
+            color: var(--primary); 
+            font-weight: 700;
+            border-left: 4px solid var(--primary);
+        }
+        .nav-link .material-symbols-outlined { 
+            margin-right: 0.75rem; 
+            font-size: 1.5rem; 
+        }
+        .nav-link.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+        .logout-zone { padding: 0 1rem; border-top: 1px solid #F3F4F6; padding-top: 1.5rem; }
+
+        /* Layout */
+        .main-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        
+        .top-bar {
+            height: 80px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .page-fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar-thumb:hover { background: #bdbdbd; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="flex min-h-screen text-gray-900">
+
+    <aside class="sidebar">
+        <div class="brand-zone">
+            <h1>Admin Console</h1>
+            <p>RETAIL MANAGEMENT</p>
+        </div>
+        <nav class="nav-items">
+            <a href="{% url 'admin_dashboard' %}" class="nav-link">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_management' %}" class="nav-link">
+                <span class="material-symbols-outlined">store</span> Branch Management
+            </a>
+            <a href="{% url 'inventory' %}" class="nav-link">
+                <span class="material-symbols-outlined">inventory_2</span> Inventory Management
+            </a>
+            <a href="{% url 'admin_branch_stocks' %}" class="nav-link active">
+                <span class="material-symbols-outlined">warehouse</span> Branch Stocks
+            </a>
+            <a href="{% url 'admin_stock_requests' %}" class="nav-link">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'admin_sales_report' %}" class="nav-link">
+                <span class="material-symbols-outlined">assessment</span> Sales Report
+            </a>
+        </nav>
+        <div class="logout-zone">
+            <a href="{% url 'login' %}?logout=1" class="nav-link" style="padding-left: 1.5rem;">
+                <span class="material-symbols-outlined">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-content page-fade-in">
+        <header class="top-bar">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--primary); font-variation-settings: 'FILL' 1;">lens</span>
+                <span style="font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: #94A3B8;">Admin Console</span>
+                <span style="color: #E2E8F0;">•</span>
+                <span style="font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: var(--primary);">Branch Stocks</span>
+            </div>
+            
+            <div style="position: relative;" id="notification-wrapper">
+                <div id="notification-trigger" style="position: relative; cursor: pointer; color: #64748B; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
+                    <span class="material-symbols-outlined" style="font-size: 1.6rem;">notifications</span>
+                    <span id="notification-badge" style="position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; background: var(--primary); border: 2px solid #fff; border-radius: 50%; display: none;"></span>
+                </div>
+
+                <!-- Notification Dropdown -->
+                <div id="notification-dropdown" class="hidden" style="position: absolute; top: calc(100% + 12px); right: 0; width: 360px; background: white; border-radius: 24px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);">
+                    <div style="padding: 1.5rem; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="margin: 0; font-size: 0.9375rem; font-weight: 800; color: #1E293B;">Notifications</h4>
+                        <button onclick="markAllAsRead()" style="background: none; border: none; color: var(--primary); font-size: 0.8125rem; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 6px;" onmouseover="this.style.background='#FFF1F2'" onmouseout="this.style.background='transparent'">Mark all as read</button>
+                    </div>
+                    <div id="notification-list" style="max-height: 400px; overflow-y: auto; padding: 0.75rem;">
+                        <!-- JS injected list -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-12 md:p-16 space-y-12 max-w-[1600px] mx-auto w-full">
+
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+    <div>
+      <h2 class="text-3xl font-bold tracking-tight mb-1">Branch Stock Overview</h2>
+      <p class="text-gray-500 text-base">View all stock held at each branch, broken down by category and product.</p>
+    </div>
+    <!-- Branch Filter -->
+    <div class="flex items-center">
+      <form method="GET" class="relative group">
+        <select name="branch" onchange="this.form.submit()" 
+            class="h-12 pl-6 pr-12 bg-white border border-[#E2E8F0] rounded-2xl text-xs font-black uppercase tracking-widest text-[#1E293B] shadow-sm hover:shadow-md hover:border-[#E11D48]/30 focus:ring-4 focus:ring-[#E11D48]/5 focus:border-[#E11D48] outline-none transition-all appearance-none cursor-pointer min-w-[200px]">
+          <option value="">All Branches</option>
+          {% for branch in branches %}
+          <option value="{{ branch.id }}" {% if selected_branch == branch.id|stringformat:"s" %}selected{% endif %}>{{ branch.name }}</option>
+          {% endfor %}
+        </select>
+        <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[#94A3B8] group-hover:text-[#E11D48] transition-colors" style="font-size: 1.25rem;">unfold_more</span>
+      </form>
+    </div>
+  </div>
+
+  <!-- Per-Branch cards -->
+  {% for branch_data in branch_stocks %}
+  <div class="mb-10">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-10 h-10 rounded-xl bg-[#E11D48] flex items-center justify-center text-white font-bold text-sm">{{ branch_data.branch.name|slice:":2"|upper }}</div>
+      <div>
+        <h3 class="font-bold text-lg">{{ branch_data.branch.name }}</h3>
+        <p class="text-xs text-gray-500">{{ branch_data.branch.location }}</p>
+      </div>
+      <span class="ml-auto text-xs font-bold bg-[#FFF1F2] text-[#E11D48] px-3 py-1 rounded-full">{{ branch_data.total_qty }} total units</span>
+    </div>
+
+    <!-- Category breakdown -->
+    {% for cat_data in branch_data.categories %}
+    <div class="mb-4">
+      <div class="flex items-center gap-2 mb-2 px-1">
+        <span class="text-xs font-extrabold text-gray-400 uppercase tracking-widest">{{ cat_data.category }}</span>
+        <div class="flex-1 h-px bg-gray-100"></div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Product</th>
+              <th class="px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Admin Price</th>
+              <th class="px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Qty at Branch</th>
+              <th class="px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Stock Health</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            {% for item in cat_data.items %}
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 bg-[#FFF1F2] rounded-lg flex items-center justify-center font-bold text-[#E11D48] text-xs">{{ item.product|slice:":1"|upper }}</div>
+                  <span class="font-semibold text-sm">{{ item.product }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-sm font-bold">₹{{ item.price }}</td>
+              <td class="px-6 py-4 text-center">
+                <span class="text-xl font-bold">{{ item.quantity }}</span>
+                <span class="block text-[9px] uppercase tracking-widest text-gray-400 font-semibold">Units</span>
+              </td>
+              <td class="px-6 py-4">
+                {% if item.quantity == 0 %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Out of Stock
+                </span>
+                {% elif item.quantity <= 10 %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Low Stock
+                </span>
+                {% else %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Optimal
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-10 text-gray-400 font-medium">No stock recorded for this branch yet.</div>
+    {% endfor %}
+  </div>
+  {% empty %}
+  <div class="text-center py-20 text-gray-400 font-bold text-lg">No branch stocks found.</div>
+  {% endfor %}
+
+</main>
+
+
+
+
+<!-- Custom TomSelect Dropdown Injection -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll('select').forEach(function(el) {
+                new TomSelect(el, {
+                    create: false,
+                    sortField: false,
+                    maxOptions: 50,
+                    placeholder: el.querySelector('option[value=""]') ? el.querySelector('option[value=""]').innerText : 'Select an option...'
+                });
+            });
+        });
+    </script>
+<style>
+    /* Atelier Theme overrides for Tom Select */
+    .ts-wrapper {
+        margin-bottom: 0 !important;
+    }
+    
+    /* Main Dropdown Button Box */
+    .ts-wrapper .ts-control {
+        background-color: #ffffff !important; 
+        border: 2px solid #e2e8f0 !important; 
+        border-radius: 0.75rem !important; 
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+        padding: 0 1rem !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    .ts-wrapper.focus .ts-control {
+        border-color: #ef4444 !important; /* Atelier Red */
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1) !important;
+    }
+    
+    .ts-wrapper .ts-control > input {
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+    }
+    
+    /* Dropdown Pane */
+    .ts-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 1rem !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        background-color: #ffffff !important;
+        padding: 0.5rem !important;
+        margin-top: 0.5rem !important;
+        z-index: 50 !important;
+    }
+    
+    /* Optgroup label */
+    .ts-dropdown .optgroup-header {
+        font-size: 0.7rem !important;
+        font-weight: 900 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        padding: 0.5rem 1rem !important;
+        background: transparent !important;
+    }
+    
+    /* Normal Items */
+    .ts-dropdown .option {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        padding: 0.75rem 1rem !important;
+        border-radius: 0.5rem !important;
+        transition: all 0.2s !important;
+        cursor: pointer !important;
+    }
+    
+    /* Hover / Active */
+    .ts-dropdown .active {
+        background-color: #fee2e2 !important; /* red-100 */
+        color: #991b1b !important; /* red-800 */
+    }
+</style>
+    <script>
+        // Notification Logic
+        const trigger = document.getElementById('notification-trigger');
+        const dropdown = document.getElementById('notification-dropdown');
+        const badge = document.getElementById('notification-badge');
+        const list = document.getElementById('notification-list');
+
+        if (trigger) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('hidden');
+                if (!dropdown.classList.contains('hidden')) {
+                    fetchNotifications();
+                }
+            });
+        }
+
+        document.addEventListener('click', () => dropdown && dropdown.classList.add('hidden'));
+        if (dropdown) dropdown.addEventListener('click', (e) => e.stopPropagation());
+
+        async function fetchNotifications() {
+            try {
+                const res = await fetch('/api/notifications/');
+                const data = await res.json();
+                
+                if (data.unread_count > 0) {
+                    if (badge) badge.style.display = 'block';
+                    
+                    const items = data.notifications.map(n => {
+                        let emoji = '&#128276;'; // Bell
+                        if (n.message.toLowerCase().includes('sale')) emoji = '&#128176;';
+                        if (n.message.toLowerCase().includes('stock')) emoji = '&#128230;';
+                        if (n.message.toLowerCase().includes('quick')) emoji = '&#9889;';
+
+                        return `
+                            <a href="${n.link}" style="display: block; padding: 1.25rem; border-radius: 16px; transition: background 0.2s; text-decoration: none; margin-bottom: 0.25rem;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
+                                <div style="display: flex; gap: 0.75rem;">
+                                    <span style="font-size: 1.25rem;">${emoji}</span>
+                                    <div>
+                                        <p style="margin: 0; font-size: 0.8125rem; font-weight: 700; color: #1E293B; line-height: 1.4;">${n.message}</p>
+                                        <span style="font-size: 0.625rem; color: #94A3B8; font-weight: 800; text-transform: uppercase; margin-top: 0.5rem; display: block; letter-spacing: 0.025em;">${n.created_at}</span>
+                                    </div>
+                                </div>
+                            </a>
+                        `;
+                    }).join('');
+                    
+                    if (list) list.innerHTML = items;
+                } else {
+                    if (badge) badge.style.display = 'none';
+                    if (list) list.innerHTML = `
+                        <div style="padding: 2rem; text-align: center; color: #94A3B8;">
+                            <span class="material-symbols-outlined" style="font-size: 2rem; opacity: 0.3;">notifications_paused</span>
+                            <p style="font-size: 0.75rem; font-weight: 600; margin-top: 0.5rem;">All caught up!</p>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error('Failed to fetch notifications:', err);
+            }
+        }
+
+        async function markAllAsRead() {
+            try {
+                const res = await fetch('/api/notifications/mark-read/');
+                const data = await res.json();
+                if (data.success) {
+                    if (badge) badge.style.display = 'none';
+                    fetchNotifications();
+                }
+            } catch (err) {
+                console.error('Failed to mark notifications read:', err);
+            }
+        }
+
+        // Initial fetch
+        fetchNotifications();
+        setInterval(fetchNotifications, 30000); // Polling every 30s
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,135 @@
+<aside id="mainSidebar" class="w-64 h-screen sticky left-0 top-0 flex flex-col border-r-0 bg-gray-100 font-inter text-sm antialiased transition-all duration-300 ease-in-out">
+    <div class="p-6 flex flex-col items-center relative">
+        <button onclick="toggleSidebar()" class="absolute -right-4 top-20 bg-red-600 border border-red-700 rounded-full p-2 shadow-lg hover:bg-red-700 hover:scale-110 active:scale-95 transition-all z-50 flex items-center justify-center text-white">
+            <span id="toggleIcon" class="material-symbols-outlined text-sm font-bold">chevron_left</span>
+        </button>
+        <div class="sidebar-text flex flex-col items-center transition-opacity duration-200">
+            <h2 class="text-xl font-bold text-gray-900">
+                {% if user.is_superuser or user.global_admin %}Admin Console{% else %}Store Manager{% endif %}
+            </h2>
+            <p class="text-xs text-gray-500 uppercase tracking-widest mt-1">
+                {% if user.is_superuser or user.global_admin %}Retail Management{% else %}{{ request.user.branch_admin.branch.name|default:"Local Store" }}{% endif %}
+            </p>
+        </div>
+        <div class="sidebar-icon-only hidden transition-opacity duration-200">
+            <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center text-white font-bold">R</div>
+        </div>
+    </div>
+    <nav class="flex-1 mt-4 px-2 space-y-1">
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'branch_dashboard' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" 
+           href="{% if user.is_superuser %}{% url 'tenants:branch_dashboard' %}{% elif user.global_admin %}{% url 'tenants:dashboard' %}{% else %}{% url 'tenants:branch_dashboard' %}{% endif %}" title="Dashboard">
+            <span class="material-symbols-outlined">{% if user.is_superuser or user.global_admin %}dashboard{% else %}home{% endif %}</span>
+            <span class="sidebar-text">Dashboard</span>
+        </a>
+
+        {% if user.is_superuser %}
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'branch_manage' or request.resolver_match.url_name == 'branch_edit' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:branch_manage' %}" title="Branch Management">
+            <span class="material-symbols-outlined">store</span>
+            <span class="sidebar-text">Branch Management</span>
+        </a>
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'dashboard' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:dashboard' %}" title="System Settings">
+            <span class="material-symbols-outlined">settings</span>
+            <span class="sidebar-text">System Settings</span>
+        </a>
+        {% endif %}
+
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'inventory' or request.resolver_match.url_name == 'inventory_item_edit' or request.resolver_match.url_name == 'refurbished_manage' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:inventory' %}" title="Inventory Management">
+            <span class="material-symbols-outlined">inventory_2</span>
+            <span class="sidebar-text">Inventory</span>
+        </a>
+
+        {% if not user.is_superuser and not user.global_admin %}
+        <div class="px-6 py-2">
+            <div class="border-t border-gray-200"></div>
+        </div>
+        
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'pos_terminal' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:pos_terminal' %}" title="POS Terminal">
+            <span class="material-symbols-outlined text-red-600">point_of_sale</span>
+            <span class="sidebar-text font-bold">POS Terminal</span>
+        </a>
+
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'refurbished_manage' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:refurbished_manage' %}" title="Refurbished Assets">
+            <span class="material-symbols-outlined">smartphone</span>
+            <span class="sidebar-text">Refurbished</span>
+        </a>
+
+        {% if user.branch_admin %}
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'staff_manage' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:staff_manage' %}" title="Staff Management">
+            <span class="material-symbols-outlined">groups</span>
+            <span class="sidebar-text">Staff Manager</span>
+        </a>
+        {% endif %}
+        {% endif %}
+
+        {% if user.is_superuser or user.global_admin.can_generate_keys %}
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'license_generate' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:license_generate' %}" title="Generate License">
+            <span class="material-symbols-outlined">key</span>
+            <span class="sidebar-text">Licenses</span>
+        </a>
+        {% endif %}
+
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'stock_requests' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:stock_requests' %}" title="Stock Requests">
+            <span class="material-symbols-outlined">shopping_cart</span>
+            <span class="sidebar-text">Stock Requests</span>
+        </a>
+
+        <a class="flex items-center space-x-3 {% if request.resolver_match.url_name == 'sales_report' %}border-l-4 border-red-600 bg-gray-200 text-red-600 font-semibold{% else %}text-gray-500 hover:text-gray-900 hover:bg-gray-200{% endif %} px-4 py-3 transition-colors rounded-r-lg" href="{% url 'tenants:sales_report' %}" title="Sales Report">
+            <span class="material-symbols-outlined">analytics</span>
+            <span class="sidebar-text">Sales Report</span>
+        </a>
+    </nav>
+    <div class="p-4 border-t border-transparent">
+        <a class="flex items-center space-x-3 text-gray-500 hover:text-gray-900 px-4 py-3 transition-colors rounded-lg hover:bg-gray-200" href="{% url 'tenants:logout' %}" title="Logout">
+            <span class="material-symbols-outlined">logout</span>
+            <span class="sidebar-text">Logout</span>
+        </a>
+    </div>
+</aside>
+
+<style>
+    .sidebar-collapsed {
+        width: 80px !important;
+    }
+    .sidebar-collapsed .sidebar-text {
+        display: none;
+    }
+    .sidebar-collapsed .sidebar-icon-only {
+        display: flex;
+    }
+    .sidebar-collapsed nav {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+    .sidebar-collapsed a {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+        border-radius: 0.75rem;
+    }
+    .sidebar-collapsed a.border-l-4 {
+        border-left-width: 0;
+        background-color: #fee2e2; /* light red bg for active when collapsed */
+    }
+    .sidebar-collapsed #toggleIcon {
+        transform: rotate(180deg);
+    }
+</style>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('mainSidebar');
+        sidebar.classList.toggle('sidebar-collapsed');
+        const isCollapsed = sidebar.classList.contains('sidebar-collapsed');
+        localStorage.setItem('sidebarCollapsed', isCollapsed);
+    }
+
+    // Initialize sidebar state on load
+    document.addEventListener('DOMContentLoaded', () => {
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        if (isCollapsed) {
+            document.getElementById('mainSidebar').classList.add('sidebar-collapsed');
+        }
+    });
+</script>
+
+

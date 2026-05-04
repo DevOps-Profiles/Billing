@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Atelier Admin - Inventory & IMEI Lookup</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--background);
+            color: #191c1d;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Unified Rail Sidebar */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        .nav-item         .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important; 
+            font-size: 1.25rem; 
+            margin-right: 0.75rem; 
+        }
+
+        .sidebar-footer { padding: 0 1.5rem; margin-top: auto; }
+        .user-pill { display: flex; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 14px; margin-bottom: 1rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; }
+        .user-meta { margin-left: 0.75rem; min-width: 0; }
+        .user-name { font-size: 0.75rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 0.625rem; color: #16a34a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-nav { 
+            height: 72px; 
+            padding: 0 2.5rem; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 1px solid var(--outline-variant); 
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+                .btn-gradient { background: linear-gradient(135deg, #E11D48 0%, #FB7185 100%); }
+        .material-symbols-outlined {
+            text-transform: none !important;
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* Premium Toggle Key Styling */
+        .toggle-key-container {
+            display: flex;
+            background: #fff1f2; /* Super light red track */
+            padding: 4px;
+            border-radius: 12px;
+            position: relative;
+            width: fit-content;
+            border: 1px solid #fecdd3; /* Soft red border */
+        }
+        .toggle-option {
+            padding: 8px 18px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #be123c; /* Rose color for inactive */
+            cursor: pointer;
+            z-index: 2;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 14px;
+            user-select: none;
+        }
+        .toggle-option.active { color: #ffffff; position: relative; z-index: 2; transition: color 0.3s; }
+
+        /* Redesigned Stock Modal Styling */
+        #stock-modal {
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            padding: 0;
+            width: 95%;
+            max-width: 600px;
+            max-height: 90vh; /* Prevents overflow off screen */
+            background: #ffffff;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            transform: translateZ(0);
+        }
+
+        #stock-modal::backdrop {
+            background: rgba(15, 23, 42, 0.2);
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        #stock-modal[open] {
+            animation: modalScaleUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 2rem 2rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0; /* Keeps header fixed */
+        }
+
+        .modal-body {
+            padding: 0 2rem 2rem;
+            overflow-y: auto; /* Enables scrolling */
+            flex: 1;
+            scrollbar-width: thin;
+            scrollbar-color: #E11D48 #f8f9fa;
+        }
+        
+        /* Webkit scrollbar styling for premium feel */
+        .modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+        .modal-body::-webkit-scrollbar-track {
+            background: #f8f9fa;
+        }
+        .modal-body::-webkit-scrollbar-thumb {
+            background-color: #E11D48;
+            border-radius: 20px;
+        }
+
+        .modal-footer-accent {
+            background: rgba(255, 255, 255, 0.4);
+            height: 6px;
+            width: 100%;
+        }
+
+        .modal-footer-progress {
+            background: #E11D48;
+            height: 100%;
+            width: 33%;
+        }
+        .toggle-slider {
+            position: absolute;
+            background: #E11D48; /* Atelier Red */
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+            border-radius: 9px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1;
+            height: calc(100% - 8px);
+            top: 4px;
+        }
+        
+        .view-section {
+            transition: all 0.5s ease;
+        }
+        .view-section.hidden {
+            display: none !important;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .view-section.block {
+            display: block !important;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .material-symbols-outlined {
+            vertical-align: middle;
+        }
+
+        /* Premium Filter Bar Styles */
+        .ts-wrapper.premium-select {
+            border: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+        
+        .ts-wrapper.premium-select .ts-control {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            height: 48px !important;
+            min-height: 48px !important;
+            display: flex !important;
+            align-items: center !important;
+            font-weight: 700 !important;
+            color: #1e293b !important;
+            padding: 0 1rem !important;
+        }
+
+        .ts-wrapper.premium-select .ts-control input {
+            display: none !important; /* Hide Search in this specific dropdown if preferred */
+        }
+
+        .ts-wrapper.premium-select .ts-control > div {
+            font-weight: 700 !important;
+        }
+
+        .ts-dropdown.premium-select {
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+            margin-top: 8px !important;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface flex min-h-screen">
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Branch Manager Dashboard</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'branch_dashboard' %}" class="nav-item">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_inventory' %}" class="nav-item active">
+                <span class="material-symbols-outlined">inventory_2</span> New Stock
+            </a>
+
+            <a href="{% url 'requisition' %}" class="nav-item">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'employee_manager' %}" class="nav-item">
+                <span class="material-symbols-outlined">badge</span> Employees
+            </a>
+            <a href="{% url 'branch_reports' %}" class="nav-item">
+                <span class="material-symbols-outlined">assessment</span> Reports
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+                <div class="user-meta">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-status">Online</span>
+                </div>
+            </div>
+            <a href="{% url 'login' %}?logout=1" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #94a3b8; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+    <div class="workspace">
+        <header class="top-nav">
+            <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em;">Inventory Management • {{ user.employee.branch.name|default:"Downtown Branch" }}</div>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div id="sync-status" style="display: flex; align-items: center; gap: 0.5rem; color: #16a34a; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">check_circle</span>
+                    Cloud Connected
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined" style="color: #64748b; cursor: pointer;">notifications</span>
+                    <span style="position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%;"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-8 space-y-8 max-w-7xl">
+            <!-- Header Section -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h2 class="text-3xl font-black tracking-tight text-on-surface">New stock inventory</h2>
+                    <p class="text-on-surface-variant mt-1 text-sm font-medium opacity-70">Manage local physical stock and track IMEI allocations.</p>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- Unified Premium Filter Group -->
+                    <form method="GET" class="flex items-center bg-white border-2 border-slate-200 rounded-2xl shadow-sm focus-within:border-[#E11D48] focus-within:ring-4 focus-within:ring-red-500/10 transition-all h-14 overflow-hidden">
+                        <button type="submit" class="relative flex items-center px-4 h-full hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer group">
+                            <span class="material-symbols-outlined text-slate-400 text-[20px] group-hover:text-red-500 transition-colors">search</span>
+                            <input type="text" name="q" value="{{ current_query }}" placeholder="Search inventory..." 
+                                   class="h-full w-48 bg-transparent border-none text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:ring-0 ml-2" autocomplete="off">
+                        </button>
+                        
+                        <div class="w-[2px] h-6 bg-slate-100 flex-shrink-0"></div>
+                        
+                        <div class="flex-1 h-full min-w-[200px] flex items-center">
+                            <select name="category_id" onchange="this.form.submit()" class="premium-select">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if current_category == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                    {% if current_query or current_category %}
+                        <a href="{% url 'branch_inventory' %}" class="mx-3 w-8 h-8 flex items-center justify-center bg-slate-50 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all" title="Clear Filters">
+                            <span class="material-symbols-outlined text-[18px]">close</span>
+                        </a>
+                        {% endif %}
+                    </form>
+
+                    <button onclick="openStockModal()" class="hidden md:flex items-center gap-2 px-6 h-14 btn-gradient text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-red-200 hover:scale-105 transition-all">
+                        <span class="material-symbols-outlined text-sm" style="margin-right: 0;">add_box</span>
+                        Add Stock
+                    </button>
+
+                </div>
+            </div>
+
+            <!-- Incoming Stock Section -->
+            {% if incoming_stock %}
+            <div class="bg-red-50/50 border border-red-100 rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-red-600">local_shipping</span>
+                        <h3 class="text-sm font-bold text-red-900 uppercase tracking-widest">New Stocks coming</h3>
+                    </div>
+                    <span class="text-[10px] font-bold text-red-600 bg-red-100 px-2 py-1 rounded">{{ incoming_stock|length }} SHIPMENTS</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {% for item in incoming_stock %}
+                    <div class="bg-white p-4 rounded-xl border border-red-100 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 truncate">{{ item.product }}</p>
+                            <p class="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-wide">{{ item.status }}</p>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between">
+                            <span class="text-xs font-black text-red-600">{{ item.quantity }} Units</span>
+                            <form method="POST">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="add_stock">
+                                <input type="hidden" name="registration_type" value="receive_shipment">
+                                <input type="hidden" name="request_id" value="{{ item.request_id }}">
+                                <button type="submit" class="text-[10px] font-black bg-red-600 px-3 py-1.5 rounded-lg text-white hover:bg-black transition-all shadow-md shadow-red-200 uppercase tracking-widest">
+                                    Stock In
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+<!-- Bento Stats Overview -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-2">Total Units</p>
+<p class="text-4xl font-bold">{{ stats.total_units }}</p>
+<div class="mt-4 flex items-center text-xs text-green-600 font-semibold bg-green-50 w-fit px-2 py-1 rounded-lg">
+<span class="material-symbols-outlined text-sm mr-1" data-icon="trending_up">trending_up</span>
+                    +12% vs last month
+                </div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-2">Available</p>
+<p class="text-4xl font-bold text-primary">{{ stats.total_units }}</p>
+<div class="mt-4 flex items-center text-xs text-on-surface-variant">Ready for dispatch</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-2">Sold Today</p>
+<p class="text-4xl font-bold">{{ stats.sold_today_revenue }}</p>
+<div class="mt-4 flex items-center text-xs text-on-surface-variant">Gross revenue generated today</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-2">Low Stock Alerts</p>
+<p class="text-4xl font-bold text-error">{{ stats.low_stock }}</p>
+<div class="mt-4 flex items-center text-xs text-error font-semibold underline cursor-pointer">View models</div>
+</div>
+</div>
+
+            <!-- Branch Inventory List section -->
+            <div class="bg-surface-container-lowest rounded-3xl shadow-sm overflow-hidden border border-outline-variant/10">
+                <div class="p-8 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white">
+                    <div class="flex items-center gap-12">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-900 tracking-tight">Inventory Assets</h3>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Live Tracking | {{ branch.name }}</p>
+                        </div>
+                        
+                        <!-- Premium View Toggle -->
+                        <div class="toggle-key-container">
+                            <div id="view-slider" class="toggle-slider"></div>
+                            <div onclick="switchView('branch')" id="btn-view-branch" class="toggle-option active">Branch Stock</div>
+                            <div onclick="switchView('refurb')" id="btn-view-refurb" class="toggle-option">Refurbished Registry</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                    </div>
+                </div>
+
+                <!-- Redesigned High-Fidelity Stock Registration Modal -->
+                <dialog id="stock-modal">
+                    <div class="modal-header">
+                        <h3 class="text-xl font-bold text-slate-900 tracking-tight">Stock registration</h3>
+                        <button onclick="closeStockModal()" type="button" class="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-all">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">close</span>
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="flex justify-center mb-8">
+                            <div class="toggle-key-container">
+                                <div id="reg-slider" class="toggle-slider"></div>
+                                <div onclick="setEntryType('new')" id="panel-toggle-new" class="toggle-option active">New product</div>
+                                <div onclick="setEntryType('refurb')" id="panel-toggle-refurb" class="toggle-option">Refurbished device</div>
+                            </div>
+                        </div>
+
+                        <!-- Minimal New Stock Form -->
+                        <form method="POST" id="form-new" class="block space-y-5 animate-in fade-in slide-in-from-bottom-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_stock">
+                            <input type="hidden" name="registration_type" value="new">
+                            
+                            <div class="space-y-2">
+                                <label class="text-[11px] font-bold text-slate-500 tracking-widest pl-1 uppercase">Select product model</label>
+                                <select name="product_id" class="w-full h-12 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 transition-all outline-none cursor-pointer appearance-none">
+                                    <option value="">Search global sku catalog...</option>
+                                    {% for prod in all_products %}
+                                    <option value="{{ prod.id }}">{{ prod.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-[11px] font-bold text-slate-500 tracking-widest pl-1 uppercase">Quantity to Register</label>
+                                <input name="quantity" type="number" value="1" min="1" required class="w-full h-12 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 transition-all outline-none" placeholder="Enter amount">
+                            </div>
+
+                            <!-- Info Box -->
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-100 mt-6">
+                                <div class="flex gap-3">
+                                    <span class="material-symbols-outlined text-red-600 text-lg">info</span>
+                                    <p class="text-[11px] text-red-800 leading-relaxed font-semibold uppercase tracking-tight">
+                                        Registering items will update the branch-specific local stock and track available units for sale in the POS terminal.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex gap-4 pt-4">
+                                <button onclick="closeStockModal()" type="button" class="flex-1 h-12 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="flex-1 h-12 rounded-xl btn-gradient text-white font-bold text-xs uppercase tracking-widest shadow-md shadow-red-100 active:scale-95 transition-all">
+                                    Register Batch
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Comprehensive Refurbished Form -->
+                        <form method="POST" id="form-refurb" class="hidden space-y-4 animate-in fade-in slide-in-from-bottom-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_stock">
+                            <input type="hidden" name="registration_type" value="refurbished">
+                            
+                            <!-- Section: Device Identity & Specs -->
+                            <div class="space-y-4 bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
+                                <div class="grid grid-cols-2 gap-4">                                    <div class="space-y-1.5 col-span-2">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Model name</label>
+                                        <input type="text" name="model_name" required placeholder="iPhone 15 Pro Max" class="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-4 focus:ring-red-100 outline-none">
+                                    </div>
+                                    <div class="space-y-1.5 col-span-2">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Serial / Model no</label>
+                                        <input type="text" name="model_no" placeholder="A2894" class="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-4 focus:ring-red-100 outline-none uppercase">
+                                    </div>
+                                    <div class="space-y-2 col-span-2">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1 uppercase">Select Storage Capacity</label>
+                                        <div class="flex flex-wrap gap-2 pt-1">
+                                            <label class="cursor-pointer group flex-1 min-w-[80px]">
+                                                <input type="radio" name="storage" value="64GB" class="peer hidden">
+                                                <div class="px-2 py-3 rounded-xl border-2 border-slate-100 text-[10px] font-black text-slate-400 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-all uppercase tracking-widest text-center shadow-sm">64GB</div>
+                                            </label>
+                                            <label class="cursor-pointer group flex-1 min-w-[80px]">
+                                                <input type="radio" name="storage" value="128GB" class="peer hidden" checked>
+                                                <div class="px-2 py-3 rounded-xl border-2 border-slate-100 text-[10px] font-black text-slate-400 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-all uppercase tracking-widest text-center shadow-sm">128GB</div>
+                                            </label>
+                                            <label class="cursor-pointer group flex-1 min-w-[80px]">
+                                                <input type="radio" name="storage" value="256GB" class="peer hidden">
+                                                <div class="px-2 py-3 rounded-xl border-2 border-slate-100 text-[10px] font-black text-slate-400 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-all uppercase tracking-widest text-center shadow-sm">256GB</div>
+                                            </label>
+                                            <label class="cursor-pointer group flex-1 min-w-[80px]">
+                                                <input type="radio" name="storage" value="512GB" class="peer hidden">
+                                                <div class="px-2 py-3 rounded-xl border-2 border-slate-100 text-[10px] font-black text-slate-400 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-all uppercase tracking-widest text-center shadow-sm">512GB</div>
+                                            </label>
+                                            <label class="cursor-pointer group flex-1 min-w-[80px]">
+                                                <input type="radio" name="storage" value="1TB" class="peer hidden">
+                                                <div class="px-2 py-3 rounded-xl border-2 border-slate-100 text-[10px] font-black text-slate-400 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-all uppercase tracking-widest text-center shadow-sm">1TB</div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1.5 col-span-1">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Color</label>
+                                        <input type="text" name="color" placeholder="White" class="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-4 focus:ring-red-100 outline-none uppercase">
+                                    </div>
+                                    <div class="space-y-1.5 col-span-1">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Battery %</label>
+                                        <input type="number" name="battery_health" placeholder="100" min="1" max="100" class="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-4 focus:ring-red-100 outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Device imei (unique identity)</label>
+                                    <input type="text" name="imei" required placeholder="Enter 15-digit imei" class="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-4 focus:ring-red-100 transition-all outline-none tracking-widest">
+                                </div>
+                            </div>
+
+                            <!-- Section: Valuation & Condition -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Visual condition</label>
+                                    <select name="condition" class="w-full h-11 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 transition-all outline-none appearance-none">
+                                        <option value="Mint">Mint / like new</option>
+                                        <option value="Good">Good / used</option>
+                                        <option value="Fair">Fair / scratched</option>
+                                        <option value="Broken">Cracked / defect</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Warranty</label>
+                                    <input type="text" name="warranty_note" value="6 months seller warranty" class="w-full h-11 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Purchase price (₹)</label>
+                                    <input type="number" name="procured_price" required placeholder="Bought for" class="w-full h-11 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-700 bg-slate-100/50 focus:ring-4 focus:ring-blue-100 transition-all outline-none">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-red-400 tracking-wider pl-1">Selling price (₹)</label>
+                                    <input type="number" name="price" required placeholder="Sell for" class="w-full h-11 px-4 bg-red-50/30 border border-red-100 rounded-xl text-sm font-bold text-red-600 focus:ring-4 focus:ring-red-100 transition-all outline-none">
+                                </div>
+                            </div>
+                            <!-- Section: Procurement & Notes -->
+                            <div class="space-y-4 pt-4">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Seller name</label>
+                                        <input type="text" name="source_name" placeholder="Previous owner" class="w-full h-11 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 outline-none">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Seller contact</label>
+                                        <input type="text" name="source_contact" placeholder="Mobile no" class="w-full h-11 px-4 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-red-100 outline-none">
+                                    </div>
+                                </div>
+                                
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Public description (for reselling)</label>
+                                    <textarea name="description" rows="2" placeholder="Tell the customer why this phone is a great catch..." class="w-full p-4 bg-white border border-slate-200 rounded-2xl text-sm font-medium text-slate-700 focus:ring-4 focus:ring-red-100 outline-none resize-none"></textarea>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 tracking-wider pl-1">Internal physical notes</label>
+                                    <textarea name="physical_condition_notes" rows="2" placeholder="Describe scratches, battery state, replaced parts, etc." class="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-medium text-slate-700 focus:ring-4 focus:ring-red-100 outline-none resize-none"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex gap-4 pt-4">
+                                <button onclick="closeStockModal()" type="button" class="flex-1 h-12 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="flex-1 h-12 rounded-xl btn-gradient text-white font-bold text-xs shadow-md shadow-red-100 active:scale-95 transition-all uppercase">
+                                    Register device
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="modal-footer-accent">
+                        <div class="modal-footer-progress"></div>
+                    </div>
+                </dialog>
+
+                <div class="view-container">
+                    <!-- Physical Stock Section -->
+                    <div id="section-branch" class="view-section block">
+                        <div class="px-8 py-6 flex items-center gap-4 bg-slate-50/50">
+                            <span class="w-10 h-0.5 bg-red-600"></span>
+                            <h4 class="text-xs font-bold text-slate-400 tracking-wide">Direct Inventory Stock</h4>
+                        </div>
+                        <div class="overflow-hidden">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-white border-b border-slate-100">
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-left">Product Model</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-left">Category</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-center">Batch Units</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-right">Supply Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-50 bg-white">
+                                    {% for stock in stocks %}
+                                    <tr class="hover:bg-slate-50/30 transition-colors">
+                                        <td class="px-8 py-6">
+                                            <div class="flex items-center gap-5">
+                                                <div class="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center font-black text-red-600 text-sm shadow-inner transition-transform hover:scale-105">
+                                                    {{ stock.product.name|slice:":1"|upper }}
+                                                </div>
+                                                <div>
+                                                    <p class="font-bold text-slate-800 text-sm tracking-tight">{{ stock.product.name }}</p>
+                                                    <p class="text-[10px] font-medium text-slate-400 mt-0.5">SKU #{{ stock.product.id|stringformat:"05d" }}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-8 py-6">
+                                            <span class="text-[10px] font-black bg-slate-50 text-slate-500 border border-slate-200/50 px-3 py-1.5 rounded-xl uppercase tracking-tighter">{{ stock.product.category.name }}</span>
+                                        </td>
+                                        <td class="px-8 py-6 text-center">
+                                            <p class="text-xl font-bold text-slate-900 leading-none tracking-tight">{{ stock.quantity }}</p>
+                                            <span class="text-[9px] font-medium text-slate-400 mt-1 block">In Stock</span>
+                                        </td>
+                                        <td class="px-8 py-6 text-right">
+                                            {% if stock.quantity <= 10 %}
+                                            <div class="inline-flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-full border border-red-100/50">
+                                                <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">error</span>
+                                                <span class="text-[10px] font-black uppercase tracking-widest">Low Stock</span>
+                                            </div>
+                                            {% else %}
+                                            <div class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-1.5 rounded-full border border-emerald-100/50">
+                                                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                                <span class="text-[11px] font-bold">Stable</span>
+                                            </div>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Refurbished Section -->
+                    <div id="section-refurb" class="view-section hidden">
+                        <div class="px-8 py-6 flex items-center gap-4 bg-slate-50/50">
+                            <span class="w-10 h-0.5 bg-slate-900"></span>
+                            <h4 class="text-xs font-bold text-slate-400 tracking-wide">Refurbished Smart Registry</h4>
+                        </div>
+                        <div class="overflow-hidden">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-white border-b border-slate-100">
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-left">Device Identity</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-left">IMEI / Serial</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-center">Valuation</th>
+                                        <th class="px-8 py-5 text-xs font-bold text-slate-400 text-right">Lifecycle</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-50 bg-white">
+                                    {% for device in refurbished_items %}
+                                    <tr class="hover:bg-slate-50/30 transition-colors">
+                                        <td class="px-8 py-6">
+                                            <div class="flex items-center gap-5">
+                                                <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center font-black text-white text-sm shadow-xl transition-transform hover:rotate-3">
+                                                    {{ device.model_name|slice:":1"|upper }}
+                                                </div>
+                                                <div>
+                                                    <p class="font-black text-slate-800 text-sm tracking-tight italic">{{ device.model_name }}</p>
+                                                    <p class="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">{{ device.condition }} Grade</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-8 py-6">
+                                            <p class="font-mono text-xs font-black text-slate-600 tracking-widest uppercase">{{ device.imei }}</p>
+                                        </td>
+                                        <td class="px-8 py-6 text-center">
+                                            <p class="text-lg font-black text-slate-900 tracking-tight">₹{{ device.price }}</p>
+                                        </td>
+                                        <td class="px-8 py-6 text-right">
+                                            <div class="flex flex-col items-end gap-2">
+                                                <span class="text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest border
+                                                    {% if device.status == 'READY' or device.status == 'AVAILABLE' %}bg-emerald-50 text-emerald-600 border-emerald-100
+                                                    {% elif device.status == 'TESTING' %}bg-amber-50 text-amber-600 border-amber-100
+                                                    {% else %}bg-slate-50 text-slate-400 border-slate-100{% endif %}">
+                                                    {{ device.status }}
+                                                </span>
+                                                {% if device.status == 'TESTING' or device.status == 'FAILED' %}
+                                                <form method="POST" class="inline">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="mark_ready">
+                                                    <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                    <button type="submit" class="text-[9px] font-black text-emerald-600 hover:text-emerald-700 uppercase tracking-widest bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100 transition-all active:scale-95">
+                                                        Push to POS
+                                                    </button>
+                                                </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr><td colspan="4" class="px-8 py-24 text-center italic text-sm text-slate-400 font-bold uppercase tracking-widest">No refurbished items in system registry</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+    </div>
+
+    {% if messages %}
+    <div class="fixed bottom-10 right-10 z-[100] space-y-4">
+        {% for message in messages %}
+        <div class="p-6 bg-red-600 text-white rounded-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-right-10 duration-500">
+            <span class="material-symbols-outlined font-bold">verified_user</span>
+            <p class="text-sm font-bold tracking-tight">{{ message }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    <script>
+        setTimeout(() => {
+            const msgs = document.querySelectorAll('.fixed.bottom-10');
+            msgs.forEach(m => m.remove());
+        }, 5000);
+    </script>
+    {% endif %}
+
+    <!-- Custom TomSelect Dropdown Injection -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll('select').forEach(function(el) {
+                new TomSelect(el, {
+                    create: false,
+                    sortField: false,
+                    maxOptions: 50,
+                    placeholder: el.querySelector('option[value=""]') ? el.querySelector('option[value=""]').innerText : 'Select an option...'
+                });
+            });
+        });
+    </script>
+    <style>
+        /* Atelier Theme overrides for Tom Select */
+        .ts-wrapper .ts-control {
+            background-color: #ffffff !important; 
+            border: 2px solid #e2e8f0 !important; 
+            border-radius: 1.5rem !important; 
+            min-height: 64px !important;
+            display: flex !important;
+            align-items: center !important;
+            font-weight: 900 !important;
+            font-size: 0.75rem !important;
+            padding: 0 1.5rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .ts-wrapper.focus .ts-control {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1) !important;
+        }
+
+        .ts-dropdown {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 1.5rem !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+            margin-top: 0.5rem !important;
+            overflow: hidden;
+        }
+    </style>
+
+    <script>
+        function openStockModal() {
+            const modal = document.getElementById('stock-modal');
+            modal.showModal();
+            // Sync slider after modal is fully rendered
+            setTimeout(() => setEntryType('new'), 50);
+        }
+
+        function closeStockModal() {
+            const modal = document.getElementById('stock-modal');
+            modal.close();
+        }
+
+        function updateSlider(sliderId, activeBtnId) {
+            const slider = document.getElementById(sliderId);
+            const activeBtn = document.getElementById(activeBtnId);
+            if (slider && activeBtn) {
+                slider.style.width = activeBtn.offsetWidth + 'px';
+                slider.style.left = activeBtn.offsetLeft + 'px';
+            }
+        }
+
+        function switchView(view) {
+            const btnBranch = document.getElementById('btn-view-branch');
+            const btnRefurb = document.getElementById('btn-view-refurb');
+            const secBranch = document.getElementById('section-branch');
+            const secRefurb = document.getElementById('section-refurb');
+
+            if (view === 'branch') {
+                btnBranch.classList.add('active');
+                btnRefurb.classList.remove('active');
+                secBranch.classList.remove('hidden');
+                secBranch.classList.add('block');
+                secRefurb.classList.remove('block');
+                secRefurb.classList.add('hidden');
+                updateSlider('view-slider', 'btn-view-branch');
+            } else {
+                btnRefurb.classList.add('active');
+                btnBranch.classList.remove('active');
+                secRefurb.classList.remove('hidden');
+                secRefurb.classList.add('block');
+                secBranch.classList.remove('block');
+                secBranch.classList.add('hidden');
+                updateSlider('view-slider', 'btn-view-refurb');
+            }
+        }
+
+        function setEntryType(type) {
+            const btnNew = document.getElementById('panel-toggle-new');
+            const btnRefurb = document.getElementById('panel-toggle-refurb');
+            const formNew = document.getElementById('form-new');
+            const formRefurb = document.getElementById('form-refurb');
+
+            if (type === 'new') {
+                btnNew.classList.add('active');
+                btnRefurb.classList.remove('active');
+                formNew.classList.remove('hidden');
+                formNew.classList.add('block');
+                formRefurb.classList.add('hidden');
+                updateSlider('reg-slider', 'panel-toggle-new');
+            } else {
+                btnRefurb.classList.add('active');
+                btnNew.classList.remove('active');
+                formRefurb.classList.remove('hidden');
+                formRefurb.classList.add('block');
+                formNew.classList.add('hidden');
+                updateSlider('reg-slider', 'panel-toggle-refurb');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                updateSlider('view-slider', 'btn-view-branch');
+                // Registration slider will sync when panel opens
+            }, 100);
+        });
+    </script>
+</body>
+</html>

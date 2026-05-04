@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Sales & GST Reports | Atelier Admin</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+    <script id="tailwind-config">
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                "primary": "#E11D48",
+                "surface": "#f8f9fa",
+                "on-surface": "#191c1d",
+                "on-surface-variant": "#564334",
+                "surface-container-low": "#f3f4f5",
+                "surface-container-lowest": "#ffffff",
+                "surface-variant": "#e1e3e4",
+                "outline-variant": "#ddc1ae",
+              },
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+    <div class="flex min-h-screen">
+        
+        <!-- SideNavBar -->
+        <aside class="w-[240px] h-screen sticky left-0 top-0 bg-white border-r border-gray-200 flex flex-col py-6">
+            <div class="px-6 mb-8 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-white shadow-sm overflow-hidden text-primary">
+                    <span class="material-symbols-outlined font-bold">keyboard_command_key</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-black leading-tight">Atelier Admin</h1>
+                    <p class="text-[10px] text-primary uppercase tracking-widest font-black">Light Command</p>
+                </div>
+            </div>
+            <nav class="flex-1 px-4 space-y-2">
+                <a class="flex items-center text-black hover:text-primary px-4 py-3 group hover:bg-gray-50 transition-colors font-medium whitespace-nowrap overflow-hidden" href="{% url 'branch_dashboard' %}">
+                    <span class="material-symbols-outlined mr-3">dashboard</span>
+                    <span>Dashboard</span>
+                </a>
+                <a class="flex items-center text-black hover:text-primary px-4 py-3 group hover:bg-gray-50 transition-colors font-medium whitespace-nowrap overflow-hidden" href="{% url 'stock_locator' %}">
+                    <span class="material-symbols-outlined mr-3">inventory_2</span>
+                    <span>Inventory</span>
+                </a>
+                <a class="flex items-center text-black hover:text-primary px-4 py-3 group hover:bg-gray-50 transition-colors font-medium whitespace-nowrap overflow-hidden" href="{% url 'requisition' %}">
+                    <span class="material-symbols-outlined mr-3">payments</span>
+                    <span>Stock Requests</span>
+                </a>
+                <a class="flex items-center text-black hover:text-primary px-4 py-3 group hover:bg-gray-50 transition-colors font-medium whitespace-nowrap overflow-hidden" href="{% url 'employee_manager' %}">
+                    <span class="material-symbols-outlined mr-3">badge</span>
+                    <span>Employees</span>
+                </a>
+                <a class="relative flex items-center bg-gray-100 text-primary before:content-[''] before:absolute before:left-0 before:w-1 before:h-full before:bg-primary px-4 py-3 rounded-r-lg group hover:bg-gray-100 transition-all font-bold whitespace-nowrap overflow-hidden" href="{% url 'reports' %}">
+                    <span class="material-symbols-outlined mr-3" style="font-variation-settings: 'FILL' 1;">assessment</span>
+                    <span>Reports</span>
+                </a>
+            </nav>
+            <div class="mt-auto px-4 space-y-2">
+                <button class="w-full bg-black text-white py-3 rounded-xl font-bold shadow-md active:scale-95 transition-transform mb-6 hover:bg-red-700">Sync Data</button>
+                <div class="border-t border-gray-200/50 pt-4">
+                    <a class="flex items-center text-gray-500 px-4 py-2 hover:text-black transition-colors" href="#"><span class="material-symbols-outlined mr-3 text-sm">help</span><span class="text-sm">Help</span></a>
+                    <a class="flex items-center text-gray-500 px-4 py-2 hover:text-primary transition-colors" href="index.html"><span class="material-symbols-outlined mr-3 text-sm">logout</span><span class="text-sm">Logout</span></a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 bg-surface flex flex-col">
+            <!-- TopNavBar -->
+            <header class="w-full h-16 sticky top-0 z-40 bg-white/60 backdrop-blur-xl flex justify-between items-center px-8 shadow-sm">
+                <div class="flex-1 flex justify-start items-center">
+                    <div class="relative w-96 group">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/50 text-xl group-focus-within:text-primary transition-colors">search</span>
+                        <input class="w-full bg-surface-container-low border-none rounded-xl pl-11 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none transition-all placeholder:text-on-surface-variant/40" placeholder="Search transactions..." type="text"/>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6 text-on-surface-variant">
+                    <div class="flex items-center space-x-4 mr-6">
+                        <button class="material-symbols-outlined hover:text-primary transition-colors">cloud_done</button>
+                        <button class="material-symbols-outlined relative hover:text-primary transition-colors">notifications<span class="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span></button>
+                    </div>
+                    <div class="flex items-center gap-3 pl-6 border-l border-surface-variant">
+                        <div class="text-right">
+                            <p class="text-xs font-bold text-on-surface">Alex Rivera</p>
+                            <p class="text-[10px] text-primary uppercase tracking-tighter font-bold">Manager</p>
+                        </div>
+                        <span class="material-symbols-outlined text-3xl text-black">account_circle</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-8 space-y-8 max-w-7xl mx-auto w-full">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold tracking-tight text-on-surface">Local Sales & GST Reports</h2>
+                        <p class="text-on-surface-variant">Analyze your branch's performance and tax compliance.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="h-12 px-8 flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95"><span class="material-symbols-outlined text-sm">print</span>Print Report</button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+                        <p class="text-[10px] font-bold tracking-widest text-on-surface-variant uppercase mb-4">Select Reporting Period</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white">Today</button>
+                            <button class="px-5 py-2.5 rounded-xl text-sm font-medium bg-surface hover:bg-gray-100 transition-colors">This Week</button>
+                            <button class="px-5 py-2.5 rounded-xl text-sm font-medium bg-surface hover:bg-gray-100 transition-colors">This Month</button>
+                            <button class="px-5 py-2.5 rounded-xl text-sm font-medium bg-surface border border-outline-variant/20 flex items-center gap-2 hover:bg-gray-100"><span class="material-symbols-outlined text-sm">calendar_today</span>Custom Range</button>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-5 bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+                        <p class="text-[10px] font-bold tracking-widest text-on-surface-variant uppercase mb-4">Tax Filter</p>
+                        <div class="bg-surface p-1 rounded-xl flex items-center">
+                            <button class="flex-1 py-2 text-sm font-bold bg-white rounded-lg shadow-sm text-primary">GST Transactions</button>
+                            <button class="flex-1 py-2 text-sm font-medium text-on-surface-variant hover:text-black transition-colors">Non-GST</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="material-symbols-outlined text-primary p-2 bg-red-50 rounded-lg">payments</span>
+                            <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">+12.4%</span>
+                        </div>
+                        <p class="text-xs text-on-surface-variant uppercase font-bold tracking-widest">Total Gross Sales</p>
+                        <h3 class="text-2xl font-bold mt-1">₹4,82,950</h3>
+                    </div>
+                    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="material-symbols-outlined text-primary p-2 bg-red-50 rounded-lg">account_balance</span>
+                            <span class="text-xs font-bold text-on-surface-variant bg-gray-100 px-2 py-1 rounded-full">Steady</span>
+                        </div>
+                        <p class="text-xs text-on-surface-variant uppercase font-bold tracking-widest">Net GST Collected</p>
+                        <h3 class="text-2xl font-bold mt-1">₹86,931</h3>
+                    </div>
+                    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border border-outline-variant/10">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="material-symbols-outlined text-primary p-2 bg-red-50 rounded-lg">receipt_long</span>
+                            <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">142 Orders</span>
+                        </div>
+                        <p class="text-xs text-on-surface-variant uppercase font-bold tracking-widest">Avg Order Value</p>
+                        <h3 class="text-2xl font-bold mt-1">₹3,401</h3>
+                    </div>
+                </div>
+
+                <!-- Ledger -->
+                <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-outline-variant/10">
+                    <div class="p-6 flex items-center justify-between border-b border-surface">
+                        <h3 class="text-lg font-bold text-on-surface">Recent Sales Details</h3>
+                        <div class="flex gap-2">
+                            <button class="text-primary text-sm font-bold uppercase hover:underline">All Status</button>
+                        </div>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead class="bg-surface-container-low font-bold">
+                            <tr>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">Invoice ID</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">Customer</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">Base Amount</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">GST (18%)</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">Total</th>
+                                <th class="px-6 py-4 text-[10px] uppercase tracking-widest text-on-surface-variant">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface">
+                            <tr class="hover:bg-surface/50 transition-colors">
+                                <td class="px-6 py-4 font-bold text-sm">INV-2024-001</td>
+                                <td class="px-6 py-4">
+                                    <p class="text-sm font-semibold">Organic Cottons Ltd.</p>
+                                    <p class="text-[10px] text-on-surface-variant">GSTIN: 27AABCM1234F1Z5</p>
+                                </td>
+                                <td class="px-6 py-4 text-sm">₹45,000</td>
+                                <td class="px-6 py-4 text-sm text-primary font-medium">₹8,100</td>
+                                <td class="px-6 py-4 font-bold text-sm">₹53,100</td>
+                                <td class="px-6 py-4"><span class="px-2.5 py-1 bg-green-50 text-green-700 text-[10px] font-bold uppercase rounded-full">Paid</span></td>
+                            </tr>
+                            <tr class="hover:bg-surface/50 transition-colors">
+                                <td class="px-6 py-4 font-bold text-sm">INV-2024-003</td>
+                                <td class="px-6 py-4">
+                                    <p class="text-sm font-semibold">Elite Textiles Co.</p>
+                                    <p class="text-[10px] text-on-surface-variant">GSTIN: 27BCCM5678G2K9</p>
+                                </td>
+                                <td class="px-6 py-4 text-sm">₹88,400</td>
+                                <td class="px-6 py-4 text-sm text-primary font-medium">₹15,912</td>
+                                <td class="px-6 py-4 font-bold text-sm">₹1,04,312</td>
+                                <td class="px-6 py-4"><span class="px-2.5 py-1 bg-primary text-white text-[10px] font-bold uppercase rounded-full">Pending</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="notifications.js"></script>
+</body>
+</html>

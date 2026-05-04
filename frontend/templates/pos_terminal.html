@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>POS Terminal | Atelier</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #ffffff;
+            --surface: #ffffff;
+            --surface-alt: #FFF1F2;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --roundness-md: 16px;
+            --font-main: 'Inter', sans-serif;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-main); background: var(--background); color: #0f172a; -webkit-font-smoothing: antialiased; display: flex; overflow: hidden; height: 100vh; }
+
+        /* Unified Rail Sidebar */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        .nav-item .material-symbols-outlined { 
+            font-family: 'Material Symbols Outlined';
+            font-size: 1.25rem; 
+            margin-right: 0.75rem; 
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .nav-item.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+        .sidebar-footer { padding: 0 1.5rem; margin-top: auto; }
+        .user-pill { display: flex; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 14px; margin-bottom: 1rem; }
+        .avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; }
+        .user-meta { margin-left: 0.75rem; min-width: 0; }
+        .user-name { font-size: 0.75rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 0.625rem; color: #16a34a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* Workspace */
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; overflow: hidden; }
+        
+        .terminal-main { flex: 1; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--outline-variant); position: relative; }
+        .top-nav { height: 72px; padding: 0 2.5rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--outline-variant); background: white; }
+        
+        .scan-container { padding: 2rem 2.5rem; }
+        .scan-pill { 
+            background: #ffffff; 
+            height: 72px; 
+            border-radius: 22px; 
+            display: flex; 
+            align-items: center; 
+            padding: 0 1.5rem; 
+            gap: 1.25rem; 
+            border: 1px solid #e2e8f0; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+        .scan-pill:focus-within { 
+            border-color: var(--primary); 
+            box-shadow: 0 10px 15px -3px rgba(225, 29, 72, 0.1), 0 4px 6px -4px rgba(225, 29, 72, 0.1);
+            transform: translateY(-1px);
+        }
+        .scan-pill input { 
+            flex: 1; 
+            background: transparent; 
+            border: none !important; 
+            outline: none !important; 
+            box-shadow: none !important;
+            font-size: 1.25rem; 
+            font-weight: 700; 
+            color: #0f172a; 
+            padding: 0;
+        }
+        .scan-pill input::placeholder { color: #94a3b8; font-weight: 500; }
+
+        .cart-section { flex: 1; overflow-y: auto; padding: 0 2.5rem 2.5rem; }
+        .cart-item { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 20px; margin-bottom: 0.75rem; transition: all 0.2s; }
+        .cart-item:hover { border-color: #fee2e2; background: #fffafb; }
+        .item-icon { width: 44px; height: 44px; background: #f8fafc; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem; border: 1px solid #f1f5f9; }
+
+        .summary-panel { width: clamp(380px, 30%, 450px); background: #ffffff; border-left: 1px solid var(--outline-variant); padding: 2.5rem; display: flex; flex-direction: column; overflow-y: auto; }
+        .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 600; color: #64748b; }
+        .total-row { border-top: 1px dashed #e2e8f0; margin-top: 1.5rem; padding-top: 1.5rem; margin-bottom: 2rem; }
+        .checkout-btn { width: 100%; height: 64px; background: var(--primary); color: white; border-radius: 20px; font-size: 1.125rem; font-weight: 900; border: none; cursor: pointer; transition: all 0.2s; margin-top: auto; flex-shrink: 0; box-shadow: 0 10px 15px -3px rgba(225, 29, 72, 0.2); }
+        .checkout-btn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 20px 25px -5px rgba(225, 29, 72, 0.2); }
+
+        .catalog-section { padding: 0 2.5rem 2rem; }
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.25rem; }
+        .catalog-card { 
+            background: #ffffff; 
+            border: 1px solid #f1f5f9; 
+            border-radius: 20px; 
+            padding: 1.25rem; 
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            position: relative;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        .catalog-card:hover { 
+            border-color: var(--primary); 
+            transform: translateY(-4px); 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); 
+        }
+        .catalog-card .name { font-size: 0.875rem; font-weight: 800; color: #0f172a; line-height: 1.2; height: 2.1rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .catalog-card .meta { font-size: 0.625rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.025em; }
+        .catalog-card .price { font-size: 1rem; font-weight: 900; color: var(--primary); margin-top: auto; font-family: 'JetBrains Mono', monospace; }
+        .catalog-card .badge { position: absolute; top: 1rem; right: 1rem; font-size: 9px; font-weight: 900; background: #fee2e2; color: var(--primary); padding: 2px 8px; border-radius: 6px; text-transform: uppercase; }
+
+        .empty-state {
+            background: #f8fafc;
+            border: 2px dashed #e2e8f0;
+            border-radius: 24px;
+            padding: 4rem 2rem;
+            text-align: center;
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Employee Dashboard</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'pos_terminal' %}" class="nav-item active">
+                <span class="material-symbols-outlined">point_of_sale</span> Terminal
+            </a>
+            <a href="{% url 'stock_locator' %}" class="nav-item">
+                <span class="material-symbols-outlined">inventory_2</span> Stock Lookup
+            </a>
+            <a href="{% url 'sales_history' %}" class="nav-item">
+                <span class="material-symbols-outlined">receipt_long</span> History
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+                <div class="user-meta">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-status">Shift Active</span>
+                </div>
+            </div>
+            <a href="{% url 'login' %}?logout=1" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: #94a3b8; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <div class="workspace">
+        <div class="terminal-main">
+            <header class="top-nav">
+                <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em;">Billing Console</div>
+                <div id="sync-status" style="display: flex; align-items: center; gap: 0.5rem; color: #16a34a; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">check_circle</span>
+                    Cloud Connected
+                </div>
+            </header>
+
+            <div class="scan-container">
+                <div style="display: flex; gap: 0.25rem; margin-bottom: 2rem; background: #f1f5f9; padding: 0.25rem; border-radius: 14px; max-width: 240px; border: 1px solid #e2e8f0;">
+                    <button id="mode-new" onclick="setMode('NEW')" style="flex: 1; padding: 0.4rem; border-radius: 10px; border: none; font-size: 0.625rem; font-weight: 900; background: var(--primary); color: white; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s;">New Stock</button>
+                    <button id="mode-ref" onclick="setMode('REFURBISHED')" style="flex: 1; padding: 0.4rem; border-radius: 10px; border: none; font-size: 0.625rem; font-weight: 900; background: transparent; color: #64748b; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s;">Refurbished</button>
+                </div>
+                <div class="scan-pill">
+                    <span class="material-symbols-outlined" id="scan-icon" style="color: var(--primary); font-size: 2rem;">barcode_scanner</span>
+                    <input type="text" id="barcode-input" placeholder="Scan hardware barcode..." autofocus>
+                </div>
+            </div>
+
+            <div class="catalog-section" id="catalog-section">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                    <h3 id="catalog-title" style="font-size: 0.6875rem; font-weight: 900; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em;">Stock Catalog</h3>
+                </div>
+                <div class="catalog-grid" id="catalog-grid">
+                    <!-- Dynamic Catalog Items -->
+                </div>
+            </div>
+
+            <div style="padding: 0 2.5rem; margin-bottom: 0.5rem;">
+                <h3 style="font-size: 0.625rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em;">Current Cart</h3>
+            </div>
+
+            <div class="cart-section" id="cart-container">
+                <!-- Dynamic Items -->
+                <div class="empty-state" style="padding: 4rem; text-align: center; color: #cbd5e1; font-style: italic; font-weight: 600;">
+                    No hardware staged for checkout.
+                </div>
+            </div>
+        </div>
+
+        <section class="summary-panel">
+            <h3 style="font-size: 0.75rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.5rem;">Order Staging</h3>
+            
+            <div style="margin-bottom: 1.5rem; background: #ffffff; padding: 1.25rem; border-radius: 16px; border: 1px solid var(--outline-variant);">
+                <h4 style="font-size: 0.625rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem;">Customer Details (Invoice)</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <input type="text" id="cust-name" placeholder="Full Name" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.875rem; outline: none; background: #f8fafc;" required>
+                    <input type="text" id="cust-phone" placeholder="Phone Number" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.875rem; outline: none; background: #f8fafc;" required>
+                    <input type="email" id="cust-email" placeholder="Email Address" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.875rem; outline: none; background: #f8fafc;" required>
+                </div>
+            </div>
+
+            <!-- GST Toggle -->
+            <div style="display: flex; gap: 0.5rem; background: #ffffff; padding: 0.35rem; border-radius: 12px; border: 1px solid var(--outline-variant); margin-bottom: 1.5rem;">
+                <button id="btn-gst" onclick="setTaxMode('gst')" style="flex: 1; padding: 0.5rem; border-radius: 8px; border: none; font-size: 0.75rem; font-weight: 800; background: var(--primary); color: white; cursor: pointer; transition: all 0.2s;">GST Bill</button>
+                <button id="btn-nongst" onclick="setTaxMode('nongst')" style="flex: 1; padding: 0.5rem; border-radius: 8px; border: none; font-size: 0.75rem; font-weight: 800; background: transparent; color: #64748b; cursor: pointer; transition: all 0.2s;">Non-GST</button>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <h4 style="font-size: 0.625rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">Payment Mode</h4>
+                <select id="payment-mode" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.875rem; outline: none; background: #f8fafc; font-family: inherit; font-weight: 600; color: #0f172a; cursor: pointer;">
+                    <option value="Credit/Debit Card">Credit/Debit Card</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Cash">Cash</option>
+                </select>
+            </div>
+            
+            <div class="row">
+                <span>Gross Staged</span>
+                <span id="subtotal">₹0.00</span>
+            </div>
+            <div class="row">
+                <span id="gst-label">GST</span>
+                <span id="tax-amount">₹0.00</span>
+            </div>
+            
+            <div class="total-row">
+                <div style="font-size: 0.625rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">Net Payable</div>
+                <div style="font-size: clamp(2rem, 3.5vw, 3rem); font-weight: 900; letter-spacing: -0.04em; color: #0f172a; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; line-height: 1;">
+                    <span id="grand-total" style="word-break: break-word;">0.00</span>
+                    <span style="font-size: 0.875rem; color: #94a3b8; margin-left: auto;">INR</span>
+                </div>
+            </div>
+
+            <button class="checkout-btn" onclick="processCheckout()">Finalize Checkout</button>
+        </section>
+    </div>
+
+    <!-- Scripts and existing POS logic would follow here -->
+    <script>
+        // Stock Data Injected from Django
+        const availableRefurbished = [
+            {% for device in available_refurbished %}
+            {
+                id: {{ device.id }},
+                name: "{{ device.model_name|escapejs }}",
+                price: {{ device.price }},
+                stock: 1,
+                category: "Refurbished",
+                imei: "{{ device.imei|escapejs }}",
+                type: "REFURBISHED",
+                model_no: "{{ device.model_no|escapejs }}"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const availableNew = [
+            {% for item in available_new %}
+            {
+                id: {{ item.product.id }},
+                name: "{{ item.product.name|escapejs }}",
+                price: {{ item.product.price }},
+                stock: {{ item.quantity }},
+                category: "{{ item.product.category.name|escapejs }}",
+                imei: "{{ item.product.imei|escapejs }}",
+                type: "NEW"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        let cart = [];
+        let isGst = true;
+        let posMode = 'NEW'; // NEW or REFURBISHED
+        const barcodeInput = document.getElementById('barcode-input');
+        
+        function setMode(mode) {
+            posMode = mode;
+            document.getElementById('mode-new').style.background = mode === 'NEW' ? 'var(--primary)' : 'transparent';
+            document.getElementById('mode-new').style.color = mode === 'NEW' ? 'white' : '#64748b';
+            document.getElementById('mode-ref').style.background = mode === 'REFURBISHED' ? 'var(--primary)' : 'transparent';
+            document.getElementById('mode-ref').style.color = mode === 'REFURBISHED' ? 'white' : '#64748b';
+            
+            barcodeInput.placeholder = mode === 'NEW' ? 'Scan hardware barcode...' : 'Enter Refurbished Name or IMEI...';
+            document.getElementById('scan-icon').innerText = mode === 'NEW' ? 'barcode_scanner' : 'search';
+            
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('catalog-grid');
+            const title = document.getElementById('catalog-title');
+            const data = posMode === 'NEW' ? availableNew : availableRefurbished;
+            
+            title.innerText = posMode === 'NEW' ? 'New Stock Catalog' : 'Available Refurbished';
+            
+            if (data.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.75rem; font-weight: 600; background: #f8fafc; border-radius: 16px;">No ${posMode.toLowerCase()} items currently in stock for this branch.</div>`;
+                return;
+            }
+
+            grid.innerHTML = data.map(item => `
+                <div class="catalog-card" onclick="quickAdd(${item.id}, '${item.type}')">
+                    <div class="name">${item.name}</div>
+                    <div class="meta">${item.type === 'NEW' ? 'Qty: ' + item.stock : 'IMEI: ' + item.imei}</div>
+                    <div class="price">₹${item.price.toLocaleString('en-IN')}</div>
+                </div>
+            `).join('');
+        }
+
+        function quickAdd(id, type) {
+            const data = type === 'NEW' ? availableNew : availableRefurbished;
+            const productData = data.find(i => i.id == id);
+            if (productData) {
+                addToCartLogic(productData);
+            }
+        }
+
+        function addToCartLogic(productData) {
+            const existing = cart.find(i => i.product.id === productData.id && i.type === productData.type);
+            if (existing) {
+                if (productData.type === 'REFURBISHED') {
+                    showToast("This refurbished unit is already in staging.");
+                    return;
+                }
+                if (existing.quantity >= productData.stock) {
+                    showToast(`Out of Stock limit! Your branch only has ${productData.stock} unit(s).`);
+                    return;
+                }
+                existing.quantity += 1;
+            } else {
+                if (productData.stock < 1) {
+                    showToast(`Out of Stock! Your branch has 0 units.`);
+                    return;
+                }
+                cart.push({ 
+                    product: productData, 
+                    quantity: 1, 
+                    max_stock: productData.stock,
+                    type: productData.type || 'NEW',
+                    selling_price: productData.price,
+                    cost_price: productData.price
+                });
+            }
+            renderCart();
+            showToast(`${productData.name} added to cart.`);
+        }
+
+        function setTaxMode(mode) {
+            isGst = mode === 'gst';
+            document.getElementById('btn-gst').style.background = isGst ? 'var(--primary)' : 'transparent';
+            document.getElementById('btn-gst').style.color = isGst ? 'white' : '#64748b';
+            
+            document.getElementById('btn-nongst').style.background = !isGst ? 'var(--primary)' : 'transparent';
+            document.getElementById('btn-nongst').style.color = !isGst ? 'white' : '#64748b';
+            
+            updateSummary();
+        }
+
+        barcodeInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    addProductToCart(query);
+                    this.value = '';
+                }
+            }
+        });
+
+        function addProductToCart(query) {
+            fetch(`/api/pos/lookup/?q=${query}&mode=${posMode}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.found && data.results.length > 0) {
+                        addToCartLogic(data.results[0]);
+                    } else {
+                        showToast(`No ${posMode.toLowerCase()} items found matching that query.`);
+                    }
+                }).catch(err => {
+                    console.error("Lookup error:", err);
+                    showToast("Error searching. Please try again.");
+                });
+        }
+
+        function updateQuantity(id, type, delta) {
+            const item = cart.find(i => i.product.id == id && i.type === type);
+            if (item) {
+                if (item.type === 'REFURBISHED') return; // Fixed quantity 1 for Refurbished
+                const newQty = item.quantity + delta;
+                if (newQty > item.max_stock) {
+                    showToast(`Cannot exceed branch stock limit of ${item.max_stock}.`);
+                    return;
+                }
+                item.quantity = newQty;
+                if (item.quantity <= 0) {
+                    removeItem(id, type);
+                }
+                renderCart();
+            }
+        }
+        
+        function removeItem(id, type) {
+            cart = cart.filter(i => !(i.product.id == id && i.type === type));
+            renderCart();
+        }
+
+        function updateSellingPrice(id, type, value) {
+            const item = cart.find(i => i.product.id == id && i.type === type);
+            if (item) {
+                item.selling_price = parseFloat(value) || 0;
+                updateSummary();
+            }
+        }
+
+        function updateIMEI(id, type, value) {
+            const item = cart.find(i => i.product.id == id && i.type === type);
+            if (item) {
+                item.imei = value;
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-container');
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="empty-state">No hardware staged for checkout.</div>';
+                updateSummary();
+                return;
+            }
+
+            container.innerHTML = cart.map((item) => `
+                <div class="cart-item">
+                    <div class="item-icon" style="${item.type === 'REFURBISHED' ? 'color: #9333ea; border-color: #d8b4fe;' : ''}">
+                        <span class="material-symbols-outlined">${item.type === 'REFURBISHED' ? 'phonelink_setup' : 'smartphone'}</span>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div style="font-weight: 800; font-size: 1rem;">${item.product.name}</div>
+                            ${item.type === 'REFURBISHED' ? '<span style="font-size: 10px; font-weight: 900; background: #f3e8ff; color: #9333ea; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">Refurbished</span>' : ''}
+                        </div>
+                        <div style="font-size: 0.6875rem; color: #94a3b8; font-weight: 600;">IMEI: ${item.product.imei || 'Not Set'}</div>
+                        
+                        ${item.type === 'REFURBISHED' ? `
+                            <div style="margin-top: 0.5rem;">
+                                <label style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">Selling Price</label>
+                                <input type="number" value="${item.selling_price}" oninput="updateSellingPrice(${item.product.id}, '${item.type}', this.value)" style="width: 120px; font-size: 0.875rem; font-weight: 700; padding: 0.35rem; border: 1px solid #e2e8f0; border-radius: 8px; display: block;">
+                                <p style="font-size: 9px; color: #94a3b8; margin-top: 2px;">Cost: ₹${item.cost_price}</p>
+                            </div>
+                        ` : `
+                            <input type="text" placeholder="Enter Serial No (optional)" onchange="updateIMEI(${item.product.id}, '${item.type}', this.value)" style="margin-top:0.35rem; width:100%; font-size:0.75rem; padding:0.25rem 0.5rem; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; color:#333;" value="${item.imei || ''}">
+                        `}
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        ${item.type === 'NEW' ? `
+                            <div style="display: flex; align-items: center; background: #e2e8f0; border-radius: 8px; overflow: hidden;">
+                                <button onclick="updateQuantity(${item.product.id}, '${item.type}', -1)" style="border: none; background: transparent; padding: 0.25rem 0.5rem; cursor: pointer; font-weight: bold; color: #0f172a;">-</button>
+                                <span style="font-size: 0.875rem; font-weight: 800; width: 28px; text-align: center; color: #0f172a;">${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.product.id}, '${item.type}', 1)" style="border: none; background: transparent; padding: 0.25rem 0.5rem; cursor: pointer; font-weight: bold; color: #0f172a;">+</button>
+                            </div>
+                        ` : '<div style="width: 28px;"></div>'}
+                        
+                        <div style="text-align: right; min-width: 90px;">
+                            <div style="font-weight: 900; color: #0f172a;">₹${((item.type === 'REFURBISHED' ? item.selling_price : item.product.price) * item.quantity).toFixed(2)}</div>
+                            <button onclick="removeItem(${item.product.id}, '${item.type}')" style="border: none; background: none; color: var(--primary); font-size: 0.625rem; font-weight: 800; cursor: pointer; text-transform: uppercase; margin-top: 2px;">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            let subtotal = 0;
+            let gstTotal = 0;
+
+            cart.forEach(item => {
+                const price = item.type === 'REFURBISHED' ? item.selling_price : item.product.price;
+                subtotal += (price * item.quantity);
+
+                if (isGst) {
+                    if (item.type === 'REFURBISHED') {
+                        // Margin GST: 5% of (Selling - Cost)
+                        const margin = item.selling_price - item.cost_price;
+                        if (margin > 0) {
+                            gstTotal += (margin * 0.05);
+                        }
+                    } else {
+                        // Standard GST: 18%
+                        gstTotal += (price * item.quantity * 0.18);
+                    }
+                }
+            });
+
+            const total = subtotal + gstTotal;
+            document.getElementById('subtotal').innerText = `₹${subtotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+            document.getElementById('tax-amount').innerText = `₹${gstTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+            document.getElementById('grand-total').innerText = total.toLocaleString('en-IN', {minimumFractionDigits: 2});
+        }
+
+        function processCheckout() {
+            if (cart.length === 0) {
+                showToast("Cart is empty"); return;
+            }
+            
+            const cName = document.getElementById('cust-name').value;
+            const cPhone = document.getElementById('cust-phone').value;
+            const cEmail = document.getElementById('cust-email').value;
+            
+            if(!cName || !cPhone || !cEmail) {
+                showToast("Please fill out all customer details to generate the invoice.");
+                return;
+            }
+
+            const paymentMode = document.getElementById('payment-mode').value;
+            const payload = {
+                cart: cart.map(i => ({ 
+                    id: i.product.id, 
+                    quantity: i.quantity, 
+                    price: i.type === 'REFURBISHED' ? i.selling_price : i.product.price, 
+                    imei: i.imei || i.product.imei || '',
+                    type: i.type
+                })),
+                isGst: isGst,
+                payment_mode: paymentMode,
+                customer: { name: cName, phone: cPhone, email: cEmail }
+            };
+
+            fetch('/api/pos/checkout/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(payload)
+            }).then(res => res.json()).then(data => {
+                if(data.success) {
+                    clearPOS();
+                    window.location.href = data.redirect_url;
+                } else {
+                    showToast("Error processing checkout: " + (data.error || "Unknown Error"));
+                }
+            }).catch(e => {
+                console.error("Checkout Error:", e);
+                showToast("Critical Error: Checkout failed.");
+            });
+        }
+        
+        function showToast(message) {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                const terminalMain = document.querySelector('.terminal-main') || document.body;
+                terminalMain.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerText = message;
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function clearPOS() {
+            cart = [];
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('cust-email').value = '';
+            if(document.getElementById('payment-mode')) {
+                document.getElementById('payment-mode').selectedIndex = 0;
+            }
+            renderCart();
+        }
+
+        // Initialize Catalog
+        document.addEventListener('DOMContentLoaded', () => {
+            setMode('NEW');
+        });
+    </script>
+
+    </script>
+
+
+
+
+
+<!-- Custom TomSelect Dropdown Injection -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('select').forEach(function(el) {
+            new TomSelect(el, {
+                create: false,
+                sortField: false,
+                maxOptions: 50,
+                placeholder: el.querySelector('option[value=""]') ? el.querySelector('option[value=""]').innerText : 'Select an option...'
+            });
+        });
+    });
+</script>
+<style>
+    /* Atelier Theme overrides for Tom Select */
+    .ts-wrapper {
+        margin-bottom: 0 !important;
+    }
+    
+    /* Main Dropdown Button Box */
+    .ts-wrapper .ts-control {
+        background-color: #ffffff !important; 
+        border: 2px solid #e2e8f0 !important; 
+        border-radius: 0.75rem !important; 
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+        padding: 0 1rem !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    .ts-wrapper.focus .ts-control {
+        border-color: #ef4444 !important; /* Atelier Red */
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1) !important;
+    }
+    
+    .ts-wrapper .ts-control > input {
+        font-family: inherit !important;
+        font-weight: 700 !important;
+        font-size: 0.875rem !important;
+        color: #0f172a !important;
+    }
+    
+    /* Dropdown Pane */
+    .ts-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 1rem !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        background-color: #ffffff !important;
+        padding: 0.5rem !important;
+        margin-top: 0.5rem !important;
+        z-index: 50 !important;
+    }
+    
+    /* Optgroup label */
+    .ts-dropdown .optgroup-header {
+        font-size: 0.7rem !important;
+        font-weight: 900 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        padding: 0.5rem 1rem !important;
+        background: transparent !important;
+    }
+    
+    /* Normal Items */
+    .ts-dropdown .option {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        padding: 0.75rem 1rem !important;
+        border-radius: 0.5rem !important;
+        transition: all 0.2s !important;
+        cursor: pointer !important;
+    }
+    
+    /* Hover / Active */
+    .ts-dropdown .active {
+        background-color: #fee2e2 !important; /* red-100 */
+        color: #991b1b !important; /* red-800 */
+    }
+</style>
+</body>
+
+</html>

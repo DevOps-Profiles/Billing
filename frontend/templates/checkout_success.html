@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Checkout Successful | Atelier POS</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --on-surface: #0f172a;
+            --outline-variant: #e2e8f0;
+            --roundness-xl: 32px;
+            --font-main: 'Inter', sans-serif;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+
+        body { font-family: var(--font-main); background: var(--background); color: var(--on-surface); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; -webkit-font-smoothing: antialiased; }
+
+        .success-card {
+            background: var(--surface);
+            max-width: 600px;
+            width: 100%;
+            border-radius: var(--roundness-xl);
+            padding: 4rem;
+            text-align: center;
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--outline-variant);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            background: #fef2f2;
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2.5rem;
+            animation: scaleIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes scaleIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-group { display: flex; gap: 1rem; margin-top: 3rem; }
+        .btn-primary { flex: 1; background: var(--on-surface); color: white; padding: 1.25rem; border-radius: 20px; font-weight: 800; text-decoration: none; transition: all 0.2s; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.75rem; font-size: 1rem; }
+        .btn-primary:hover { background: #000; transform: translateY(-3px); box-shadow: 0 10px 20px -5px rgba(0,0,0,0.2); }
+        
+        .btn-outline { flex: 1; border: 2px solid var(--outline-variant); color: var(--on-surface); padding: 1.25rem; border-radius: 20px; font-weight: 800; text-decoration: none; transition: all 0.2s; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.75rem; font-size: 1rem; }
+        .btn-outline:hover { background: #f8fafc; border-color: var(--on-surface); transform: translateY(-3px); }
+
+        .receipt-summary { background: #f8fafc; border-radius: 24px; padding: 2.5rem; margin-top: 3rem; border: 2px dashed #e2e8f0; text-align: left; position: relative; }
+        
+        /* Receipt edge effect */
+        .receipt-summary::before, .receipt-summary::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background-image: radial-gradient(circle, transparent, transparent 10px, #f8fafc 10px, #f8fafc);
+            background-size: 20px 20px;
+        }
+
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.9375rem; }
+        .summary-label { color: #64748b; font-weight: 600; }
+        .summary-value { color: var(--on-surface); font-weight: 800; }
+
+        .brand-watermark {
+            font-size: 0.75rem; font-weight: 900; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 2rem;
+        }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .success-card { box-shadow: none; border: none; padding: 0; width: 100%; max-width: none; }
+            .btn-group, .success-icon, .brand-watermark, .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <a href="{% url 'pos_terminal' %}" class="no-print" style="position: absolute; top: 2rem; left: 2.5rem; color: var(--on-surface); text-decoration: none; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; transition: all 0.2s;">
+        <span class="material-symbols-outlined" style="font-size: 1.25rem;">arrow_back</span>
+        Back to Home (POS)
+    </a>
+    <div class="success-card">
+        <div class="brand-watermark">Atelier Terminal Node #{{ sale.branch.id|default:"001" }}</div>
+
+        <div class="success-icon">
+            <span class="material-symbols-outlined" style="font-size: 4rem; font-variation-settings: 'wght' 700; font-variation-settings: 'FILL' 1;">check_circle</span>
+        </div>
+        
+        <h1 style="font-size: 2.75rem; font-weight: 900; letter-spacing: -0.04em; margin-bottom: 0.75rem; color: #0f172a;">Success!</h1>
+        <p style="color: #64748b; font-size: 1.125rem; font-weight: 600; max-width: 320px; margin: 0 auto;">The transaction was processed and the digital receipt was issued.</p>
+
+        <div class="receipt-summary">
+            <div class="summary-row">
+                <span class="summary-label">Invoice Reference</span>
+                <span class="summary-value" style="color: var(--primary);">#INV-{{ sale.id|stringformat:"06d" }}</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Hardware Custodian</span>
+                <span class="summary-value">{{ sale.customer_name|default:"Walk-in Customer" }}</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Settlement Mode</span>
+                <span class="summary-value">{{ sale.payment_mode }}</span>
+            </div>
+            <div style="border-top: 2px dashed #e2e8f0; margin: 1.5rem 0; padding-top: 1.5rem;" class="summary-row">
+                <span class="summary-label" style="font-size: 1.125rem; color: var(--on-surface);">Net Payable</span>
+                <span class="summary-value" style="font-size: 2rem; color: #000; letter-spacing: -0.02em;">₹{{ sale.total_amount|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button onclick="window.print()" class="btn-outline">
+                <span class="material-symbols-outlined">print_connect</span>
+                Print Invoice
+            </button>
+            <a href="{% url 'pos_terminal' %}" class="btn-primary">
+                <span class="material-symbols-outlined">add_box</span>
+                Staged Sale
+            </a>
+        </div>
+        
+        <div style="margin-top: 2.5rem; display: flex; justify-content: center; gap: 2rem;">
+            <a href="{% url 'branch_dashboard' %}" style="font-size: 0.6875rem; font-weight: 900; color: #94a3b8; text-decoration: none; text-transform: uppercase; letter-spacing: 0.15em; transition: all 0.2s;" onmouseover="this.style.color='#E11D48'" onmouseout="this.style.color='#94a3b8'">
+                Master Console
+            </a>
+            <a href="{% url 'sales_history' %}" style="font-size: 0.6875rem; font-weight: 900; color: #94a3b8; text-decoration: none; text-transform: uppercase; letter-spacing: 0.15em; transition: all 0.2s;" onmouseover="this.style.color='#E11D48'" onmouseout="this.style.color='#94a3b8'">
+                Audit Logs
+            </a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,216 @@
+﻿python : SystemCheckError: 
+System check identified 
+some issues:
+At line:1 char:1
++ python manage.py check 
+2>&1 | Out-File -FilePath 
+check_output.txt -En ...
++ 
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo         
+     : NotSpecified: (Sys  
+  temCheckErro...ed some   
+  issues::String) [], R    
+emoteException
+    + FullyQualifiedErrorI 
+   d : NativeCommandError
+ 
+
+ERRORS:
+core.Employee.user: 
+(fields.E304) Reverse 
+accessor 'User.employee' 
+for 'core.Employee.user' 
+clashes with reverse 
+accessor for 'tenants.Emplo
+yeeAccount.user'.
+	HINT: Add or change a 
+related_name argument to 
+the definition for 
+'core.Employee.user' or 'te
+nants.EmployeeAccount.user'
+.
+core.Employee.user: 
+(fields.E305) Reverse 
+query name for 
+'core.Employee.user' 
+clashes with reverse query 
+name for 'tenants.EmployeeA
+ccount.user'.
+	HINT: Add or change a 
+related_name argument to 
+the definition for 
+'core.Employee.user' or 'te
+nants.EmployeeAccount.user'
+.
+tenants.EmployeeAccount.use
+r: (fields.E304) Reverse 
+accessor 'User.employee' 
+for 'tenants.EmployeeAccoun
+t.user' clashes with 
+reverse accessor for 
+'core.Employee.user'.
+	HINT: Add or change a 
+related_name argument to 
+the definition for 'tenants
+.EmployeeAccount.user' or 
+'core.Employee.user'.
+tenants.EmployeeAccount.use
+r: (fields.E305) Reverse 
+query name for 'tenants.Emp
+loyeeAccount.user' clashes 
+with reverse query name 
+for 'core.Employee.user'.
+	HINT: Add or change a 
+related_name argument to 
+the definition for 'tenants
+.EmployeeAccount.user' or 
+'core.Employee.user'.
+
+WARNINGS:
+core.Branch: (models.W042) 
+Auto-created primary key 
+used when not defining a 
+primary key type, by 
+default 'django.db.models.A
+utoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.BranchStock: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.Category: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.Employee: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.Notification: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.Product: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.RefurbishedDevice: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.Sale: (models.W042) 
+Auto-created primary key 
+used when not defining a 
+primary key type, by 
+default 'django.db.models.A
+utoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.SaleItem: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.StockRequest: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+core.StockRequestItem: 
+(models.W042) Auto-created 
+primary key used when not 
+defining a primary key 
+type, by default 'django.db
+.models.AutoField'.
+	HINT: Configure the 
+DEFAULT_AUTO_FIELD setting 
+or the CoreConfig.default_a
+uto_field attribute to 
+point to a subclass of 
+AutoField, e.g. 'django.db.
+models.BigAutoField'.
+
+System check identified 15 
+issues (0 silenced).

@@ -1,0 +1,4 @@
+﻿Operations to perform:
+  Apply all migrations: tenants
+Running migrations:
+  Applying tenants.0007_alter_employeeaccount_user... OK

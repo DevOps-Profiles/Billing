@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Management | RetailOS{% endblock %}
+
+{% block header_title %}Inventory Operations{% endblock %}
+
+{% block main_content %}
+<header class="flex justify-between items-end">
+    <div>
+        <div class="flex items-center space-x-2 text-primary font-semibold mb-2">
+            {% if user.is_superuser %}
+            <a href="{% url 'dashboard' %}" class="hover:underline">Dashboard</a>
+            {% else %}
+            <a href="{% url 'branch_dashboard' %}" class="hover:underline">Store Dashboard</a>
+            {% endif %}
+            <span>/</span>
+            <span class="text-on-surface-variant">Inventory Hub</span>
+        </div>
+        <h2 class="text-3xl font-bold text-on-surface tracking-tight">Stock & Products</h2>
+        <p class="text-on-surface-variant mt-1">Manage global inventory and product categories.</p>
+    </div>
+    <div class="flex space-x-4">
+        <button onclick="toggleModal('addCategoryModal', true)" class="px-6 py-3 bg-white text-primary border-2 border-primary font-black rounded-xl shadow-lg hover:bg-red-50 active:scale-95 transition-all flex items-center space-x-2">
+            <span class="material-symbols-outlined font-bold">category</span>
+            <span>New Category</span>
+        </button>
+        <button onclick="toggleModal('addProductModal', true)" class="px-6 py-3 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-xl shadow-xl shadow-primary-container/20 hover:scale-105 active:scale-95 transition-all flex items-center space-x-2">
+            <span class="material-symbols-outlined">add_box</span>
+            <span>Add Product</span>
+        </button>
+    </div>
+</header>
+
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4">
+        <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined">inventory_2</span>
+        </div>
+        <div>
+            <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Total Products</p>
+            <p class="text-2xl font-black text-on-surface">{{ products.count }}</p>
+        </div>
+    </div>
+    <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4">
+        <div class="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center text-orange-600">
+            <span class="material-symbols-outlined">category</span>
+        </div>
+        <div>
+            <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Categories</p>
+            <p class="text-2xl font-black text-on-surface">{{ categories.count }}</p>
+        </div>
+    </div>
+    <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4">
+        <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+            <span class="material-symbols-outlined">layers</span>
+        </div>
+        <div>
+            <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Product Types</p>
+            <p class="text-2xl font-black text-on-surface">2</p>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs for Category/Product Switch -->
+<div class="space-y-6">
+    <div class="flex space-x-2 p-1 bg-gray-100 rounded-2xl w-fit">
+        <button id="showProducts" onclick="switchInvTab('products')" class="px-8 py-3 bg-white text-on-surface font-black rounded-xl shadow-sm transition-all focus:outline-none">Products</button>
+        <button id="showCategories" onclick="switchInvTab('categories')" class="px-8 py-3 text-on-surface-variant font-bold rounded-xl hover:bg-gray-200 transition-all focus:outline-none">Categories</button>
+    </div>
+
+    <!-- Products Table -->
+    <div id="productsSection" class="bg-surface-container-lowest rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Product Name</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Category</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Type</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Price</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px] text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for product in products %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4">
+                        <div class="font-black text-on-surface">{{ product.name }}</div>
+                        <div class="text-[10px] text-on-surface-variant mt-0.5">SKU: {{ product.sku|default:"N/A" }}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-3 py-1 bg-gray-100 text-gray-600 font-bold text-[10px] rounded-lg">{{ product.category.name }}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-3 py-1 bg-blue-50 text-blue-700 font-bold text-[10px] rounded-lg uppercase tracking-wider">{{ product.product_type|title }}</span>
+                    </td>
+                    <td class="px-6 py-4 font-black text-on-surface">₹{{ product.price }}</td>
+                    <td class="px-6 py-4">
+                        {% if not product.branch %}
+                        <span class="px-2 py-0.5 bg-gray-100 text-gray-500 font-bold text-[8px] uppercase rounded">Global Catalog</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 bg-red-50 text-red-600 font-bold text-[8px] uppercase rounded border border-red-100">Local Store</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-right flex justify-end space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {% if user.is_superuser or product.branch == user_branch %}
+                        <button onclick="openEditProductModal('{{ product.id }}', '{{ product.name|escapejs }}', '{{ product.sku|escapejs }}', '{{ product.product_type }}', '{{ product.category.id }}', '{{ product.price }}', '{{ product.stock_quantity }}', '{{ product.description|escapejs }}')" 
+                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-primary rounded-lg transition-colors">
+                            <span class="material-symbols-outlined text-lg">edit</span>
+                        </button>
+                        <button onclick="openDeleteModal('product', '{{ product.id }}', '{{ product.name|escapejs }}')" 
+                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-primary rounded-lg transition-colors">
+                            <span class="material-symbols-outlined text-lg">delete</span>
+                        </button>
+                        {% else %}
+                        <span class="material-symbols-outlined text-gray-200">lock</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="px-6 py-12 text-center text-on-surface-variant italic">No products available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Categories Table (Hidden Initially) -->
+    <div id="categoriesSection" class="hidden bg-surface-container-lowest rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-gray-50 border-b border-gray-100 italic">
+                <tr>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Category Name</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px]">Description</th>
+                    <th class="px-6 py-4 font-bold text-gray-700 uppercase tracking-widest text-[10px] text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for category in categories %}
+                <tr class="hover:bg-gray-50/50 transition-colors group">
+                    <td class="px-6 py-4 font-black text-on-surface">{{ category.name }}</td>
+                    <td class="px-6 py-4 text-on-surface-variant italic">{{ category.description|truncatechars:50 }}</td>
+                    <td class="px-6 py-4">
+                        {% if not category.branch %}
+                        <span class="px-2 py-0.5 bg-gray-100 text-gray-500 font-bold text-[8px] uppercase rounded">Global Catalog</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 bg-red-50 text-red-600 font-bold text-[8px] uppercase rounded border border-red-100">Local Store</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-right flex justify-end space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {% if user.is_superuser or category.branch == user_branch %}
+                        <button onclick="openEditCategoryModal('{{ category.id }}', '{{ category.name|escapejs }}', '{{ category.description|escapejs }}')" 
+                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-primary rounded-lg transition-colors">
+                            <span class="material-symbols-outlined text-lg">edit</span>
+                        </button>
+                        <button onclick="openDeleteModal('category', '{{ category.id }}', '{{ category.name|escapejs }}')" 
+                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-primary rounded-lg transition-colors">
+                            <span class="material-symbols-outlined text-lg">delete</span>
+                        </button>
+                        {% else %}
+                        <span class="material-symbols-outlined text-gray-200">lock</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="px-6 py-12 text-center text-on-surface-variant italic">No categories created yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Add Category Modal -->
+<div id="addCategoryModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20 transform animate-in slide-in-from-bottom-8 duration-300">
+        <div class="p-8 space-y-6 text-left">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-2xl font-black text-on-surface">Create Category</h3>
+                    <p class="text-sm text-on-surface-variant mt-1">Group products with a new category.</p>
+                </div>
+                <button onclick="toggleModal('addCategoryModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form method="POST" action="{% url 'inventory' %}" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_category">
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Category Name</label>
+                    <input type="text" name="name" required placeholder="e.g. Footwear" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Description</label>
+                    <textarea name="description" rows="3" placeholder="Category details..." class="w-full bg-gray-50 border-0 rounded-2xl px-5 py-4 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic"></textarea>
+                </div>
+                <button type="submit" class="w-full py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-2xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all">Create Category</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div id="addProductModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+    <div class="bg-surface-container-lowest w-full max-w-2xl rounded-3xl shadow-2xl border border-white/20 transform animate-in slide-in-from-bottom-8 duration-300">
+        <div class="p-8 space-y-6 text-left">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-2xl font-black text-on-surface">New Product</h3>
+                    <p class="text-sm text-on-surface-variant mt-1">Add a physical item or service to catalog.</p>
+                </div>
+                <button onclick="toggleModal('addProductModal', false)" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form method="POST" action="{% url 'inventory' %}" class="grid grid-cols-2 gap-6">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_product">
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Product Name</label>
+                    <input type="text" name="name" required placeholder="e.g. Nike Air Max" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Category</label>
+                    <select name="category_id" required class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold">
+                        <option value="" disabled selected>Select Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Type</label>
+                    <select name="product_type" onchange="toggleStockField(this.value, 'addStockField')" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold">
+                        <option value="product">Physical Product</option>
+                        <option value="service">Service</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Price (₹)</label>
+                    <input type="number" step="0.01" name="price" required placeholder="0.00" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">SKU / Code</label>
+                    <input type="text" name="sku" placeholder="Optional" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic">
+                </div>
+                <div id="addStockField" class="col-span-2">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Current Stock</label>
+                    <input type="number" name="stock_quantity" value="0" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-bold">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Description</label>
+                    <textarea name="description" rows="3" placeholder="Features, specifications..." class="w-full bg-gray-50 border-0 rounded-2xl px-5 py-4 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-semibold italic"></textarea>
+                </div>
+                <button type="submit" class="col-span-2 py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-2xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all">Publish Product</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div id="editCategoryModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl shadow-2xl border border-white/20">
+        <div class="p-8 space-y-6 text-left">
+            <h3 class="text-2xl font-black text-on-surface">Edit Category</h3>
+            <form id="editCategoryForm" method="POST" action="" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit_category">
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Category Name</label>
+                    <input type="text" id="editCatName" name="name" required class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Description</label>
+                    <textarea id="editCatDesc" name="description" rows="3" class="w-full bg-gray-50 border-0 rounded-2xl px-5 py-4 text-on-surface font-semibold italic"></textarea>
+                </div>
+                <button type="submit" class="w-full py-4 bg-primary text-white font-black rounded-2xl shadow-xl transition-all">Save Changes</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div id="editProductModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="bg-surface-container-lowest w-full max-w-2xl rounded-3xl shadow-2xl border border-white/20">
+        <div class="p-8 space-y-6 text-left">
+            <h3 class="text-2xl font-black text-on-surface">Edit Product</h3>
+            <form id="editProductForm" method="POST" action="" class="grid grid-cols-2 gap-6">
+                {% csrf_token %}
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Product Name</label>
+                    <input type="text" id="editProdName" name="name" required class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Category</label>
+                    <select id="editProdCat" name="category_id" required class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold">
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Type</label>
+                    <select id="editProdType" name="product_type" onchange="toggleStockField(this.value, 'editStockField')" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold">
+                        <option value="product">Physical Product</option>
+                        <option value="service">Service</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Price (₹)</label>
+                    <input type="number" step="0.01" id="editProdPrice" name="price" required class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold italic">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">SKU / Code</label>
+                    <input type="text" id="editProdSku" name="sku" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface font-semibold italic">
+                </div>
+                <div id="editStockField">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 px-1">Current Stock</label>
+                    <input type="number" name="stock_quantity" id="editProdStock" class="w-full h-14 bg-gray-50 border-0 rounded-2xl px-5 text-on-surface focus:ring-4 focus:ring-primary-container/20 transition-all font-bold">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Description</label>
+                    <textarea id="editProdDesc" name="description" rows="3" class="w-full bg-gray-50 border-0 rounded-2xl px-5 py-4 text-on-surface font-semibold italic"></textarea>
+                </div>
+                <button type="submit" class="col-span-2 py-4 bg-primary text-white font-black rounded-2xl shadow-xl transition-all">Update Product</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-[2.5rem] shadow-2xl border border-white/20 transform animate-in zoom-in-95 duration-300 overflow-hidden">
+        <div class="p-10 text-center space-y-6">
+            <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-red-600 text-4xl" style="font-variation-settings: 'FILL' 1;">delete_forever</span>
+            </div>
+            <div>
+                <h3 class="text-2xl font-black text-on-surface">Delete <span id="deleteItemType">Item</span>?</h3>
+                <p class="text-on-surface-variant mt-2 font-medium">Are you sure you want to delete <span id="deleteItemName" class="font-bold text-on-surface"></span>? This action is permanent.</p>
+            </div>
+            <div class="flex flex-col space-y-3 pt-4">
+                <form id="deleteForm" method="POST">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full py-4 bg-red-600 text-white font-black rounded-2xl shadow-xl shadow-red-600/20 hover:bg-red-700 hover:scale-[1.02] active:scale-[0.98] transition-all uppercase tracking-widest">Delete Permanently</button>
+                </form>
+                <button onclick="toggleModal('deleteModal', false)" class="w-full py-4 bg-gray-100 text-gray-700 font-black rounded-2xl hover:bg-gray-200 transition-all uppercase tracking-widest">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function switchInvTab(tab) {
+        const prodBtn = document.getElementById('showProducts');
+        const catBtn = document.getElementById('showCategories');
+        const prodSec = document.getElementById('productsSection');
+        const catSec = document.getElementById('categoriesSection');
+
+        if (tab === 'products') {
+            prodBtn.className = "px-8 py-3 bg-white text-on-surface font-black rounded-xl shadow-sm transition-all focus:outline-none";
+            catBtn.className = "px-8 py-3 text-on-surface-variant font-bold rounded-xl hover:bg-gray-200 transition-all focus:outline-none";
+            prodSec.classList.remove('hidden');
+            catSec.classList.add('hidden');
+        } else {
+            catBtn.className = "px-8 py-3 bg-white text-on-surface font-black rounded-xl shadow-sm transition-all focus:outline-none";
+            prodBtn.className = "px-8 py-3 text-on-surface-variant font-bold rounded-xl hover:bg-gray-200 transition-all focus:outline-none";
+            catSec.classList.remove('hidden');
+            prodSec.classList.add('hidden');
+        }
+    }
+
+    function toggleModal(modalId, show) {
+        const modal = document.getElementById(modalId);
+        if (show) {
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        } else {
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function toggleStockField(type, fieldId) {
+        document.getElementById(fieldId).style.display = (type === 'service') ? 'none' : 'block';
+    }
+
+    function openEditCategoryModal(id, name, desc) {
+        document.getElementById('editCatName').value = name;
+        document.getElementById('editCatDesc').value = desc;
+        document.getElementById('editCategoryForm').action = `/inventory/edit/category/${id}/`;
+        toggleModal('editCategoryModal', true);
+    }
+
+    function openEditProductModal(id, name, sku, type, catId, price, stock, desc) {
+        document.getElementById('editProdName').value = name;
+        document.getElementById('editProdSku').value = sku;
+        document.getElementById('editProdType').value = type;
+        document.getElementById('editProdCat').value = catId;
+        document.getElementById('editProdPrice').value = price;
+        document.getElementById('editProdStock').value = stock;
+        document.getElementById('editProdDesc').value = desc;
+        document.getElementById('editProductForm').action = `/inventory/edit/product/${id}/`;
+        toggleStockField(type, 'editStockField');
+        toggleModal('editProductModal', true);
+    }
+
+    function openDeleteModal(type, id, name) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/inventory/delete/${type}/${id}/`;
+        document.getElementById('deleteItemType').innerText = type.charAt(0).toUpperCase() + type.slice(1);
+        document.getElementById('deleteItemName').innerText = name;
+        toggleModal('deleteModal', true);
+    }
+
+    window.onclick = (e) => {
+        if (e.target.classList.contains('fixed')) {
+            const modals = ['addCategoryModal', 'addProductModal', 'editCategoryModal', 'editProductModal', 'deleteModal'];
+            modals.forEach(m => toggleModal(m, false));
+        }
+    }
+</script>
+{% endblock %}

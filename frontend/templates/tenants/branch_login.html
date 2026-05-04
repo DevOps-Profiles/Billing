@@ -1,0 +1,123 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Atelier Admin | Secure Login</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="{% static 'tenants/css/dashboard.css' %}"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#E53935",
+                        "on-surface": "#191c1d",
+                        "on-surface-variant": "#564334",
+                        "surface-container-low": "#f3f4f5",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    fontFamily: {
+                        "headline": ["Inter"],
+                        "body": ["Inter"]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24; }
+        .bg-primary-gradient { background: linear-gradient(135deg, #E53935 0%, #D32F2F 100%); }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-screen flex items-center justify-center p-6">
+    {% csrf_token %}
+    <main class="w-full max-w-[480px] space-y-8">
+        <div class="text-center space-y-2">
+            <h1 class="font-headline font-bold text-3xl tracking-tight text-on-surface">Atelier Admin</h1>
+            <p class="text-on-surface-variant font-medium">Global Pulse Management Portal</p>
+        </div>
+        
+        <div class="bg-surface-container-lowest rounded-xl p-8 md:p-10 shadow-sm">
+            <form id="loginForm" class="space-y-6">
+                <div class="space-y-5">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-label font-bold tracking-[0.05em] text-on-surface-variant uppercase ml-1">Username</label>
+                        <div class="relative group">
+                            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/60">person</span>
+                            <input class="w-full h-16 pl-12 pr-4 bg-surface-container-low border-none rounded-xl text-on-surface focus:ring-4 focus:ring-red-100 transition-all" id="username" placeholder="Enter your ID or email" type="text" required>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-label font-bold tracking-[0.05em] text-on-surface-variant uppercase ml-1">Password</label>
+                        <div class="relative group">
+                            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/60">lock</span>
+                            <input class="w-full h-16 pl-12 pr-12 bg-surface-container-low border-none rounded-xl text-on-surface focus:ring-4 focus:ring-red-100 transition-all" id="password" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" type="password" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button class="w-full h-14 bg-primary-gradient text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 group" type="submit">
+                        Sign In to Dashboard
+                        <span class="material-symbols-outlined text-xl group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                    </button>
+                    <p id="errorMsg" class="text-red-600 text-[11px] font-bold text-center mt-4 hidden uppercase tracking-wider">Invalid Credentials or License</p>
+                </div>
+            </form>
+        </div>
+        
+        <footer class="text-center">
+            <p class="text-xs text-on-surface-variant/60 font-medium tracking-wide">
+                Â© 2024 Atelier Systems. Protected by end-to-end encryption.
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMsg');
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            try {
+                const response = await fetch('/sa/api/v1/login/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    
+                    // Hardware License Verification for Branch Managers
+                    if (result.user.role === 'BRANCH_MANAGER') {
+                        window.location.href = '/sa/verify-station/';
+                    } else {
+                        window.location.href = '/sa/branch-dashboard/';
+                    }
+                } else {
+                    errorMsg.textContent = result.message || "Invalid Credentials";
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Login Error:", err);
+                alert("Connection error. Please try again.");
+            }
+        });
+    </script>
+</body>
+</html>
+
+

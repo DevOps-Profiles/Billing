@@ -1,0 +1,200 @@
+{% extends "tenants/base.html" %}
+
+{% block title %}POS Terminal | RetailOS{% endblock %}
+
+{% block header_title %}Point of Sale{% endblock %}
+
+{% block main_content %}
+<div class="flex flex-col lg:flex-row gap-8 h-[calc(100vh-180px)]">
+    <!-- Left Section: Inventory Search -->
+    <div class="flex-1 overflow-hidden flex flex-col space-y-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/10">
+            <div class="flex gap-4 mb-4">
+                <button onclick="setMode('NEW')" id="btnNew" class="flex-1 py-3 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-widest transition-all">New Stock</button>
+                <button onclick="setMode('REFURBISHED')" id="btnRefurbished" class="flex-1 py-3 rounded-xl bg-surface-container-high text-on-surface-variant font-black text-xs uppercase tracking-widest transition-all">Refurbished</button>
+            </div>
+            <div class="relative">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+                <input type="text" id="posSearch" onkeyup="handleSearch(this.value)" placeholder="Search products, IMEI, or SKU..." 
+                    class="w-full h-14 bg-gray-50 border-0 rounded-2xl pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all">
+            </div>
+        </div>
+
+        <div id="searchResults" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 pb-4 scroll-smooth">
+            <!-- Search items will be injected here via JS -->
+            <div class="col-span-full py-20 text-center opacity-30 italic">
+                <span class="material-symbols-outlined text-6xl block mb-2">find_in_page</span>
+                <p>Search for items to add to cart</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Section: Cart & Checkout -->
+    <div class="w-full lg:w-[400px] flex flex-col space-y-4">
+        <!-- Customer Details -->
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/10">
+            <header class="flex justify-between items-center mb-4">
+                <h3 class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Customer Information</h3>
+                <span class="material-symbols-outlined text-outline">person</span>
+            </header>
+            <div class="space-y-3">
+                <input type="text" id="custName" placeholder="Name" class="w-full h-10 bg-gray-50 border-0 rounded-lg px-4 text-xs font-medium">
+                <input type="text" id="custPhone" placeholder="Phone" class="w-full h-10 bg-gray-50 border-0 rounded-lg px-4 text-xs font-medium">
+            </div>
+        </div>
+
+        <!-- The Cart -->
+        <div class="flex-1 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10 flex flex-col overflow-hidden">
+            <header class="p-4 bg-surface-container-low border-b border-outline-variant/10 flex justify-between items-center">
+                <span class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Current Cart</span>
+                <button onclick="clearCart()" class="text-[10px] font-black uppercase text-primary hover:underline">Clear</button>
+            </header>
+            
+            <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Cart items injected here -->
+            </div>
+
+            <footer class="p-6 bg-surface-container-low/50 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] font-black text-on-surface-variant uppercase tracking-widest">Subtotal</span>
+                    <span class="font-bold text-on-surface" id="subtotal">₹0.00</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] font-black text-on-surface-variant uppercase tracking-widest">GST (18%)</span>
+                    <span class="font-bold text-on-surface" id="gst">₹0.00</span>
+                </div>
+                <div class="flex justify-between items-center pt-4 border-t border-outline-variant/20">
+                    <span class="text-lg font-black text-on-surface uppercase tracking-tight">Total</span>
+                    <span class="text-2xl font-black text-primary" id="total">₹0.00</span>
+                </div>
+                
+                <button onclick="processCheckout()" class="w-full py-4 bg-gradient-to-br from-primary-container to-[#d32f2f] text-white font-black rounded-xl shadow-xl shadow-primary-container/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex justify-center items-center space-x-2">
+                    <span class="material-symbols-outlined">payments</span>
+                    <span>COMPLETE CHECKOUT</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentMode = 'NEW';
+let cart = [];
+
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btnNew').className = mode === 'NEW' ? 'flex-1 py-3 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-widest transition-all' : 'flex-1 py-3 rounded-xl bg-surface-container-high text-on-surface-variant font-black text-xs uppercase tracking-widest transition-all';
+    document.getElementById('btnRefurbished').className = mode === 'REFURBISHED' ? 'flex-1 py-3 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-widest transition-all' : 'flex-1 py-3 rounded-xl bg-surface-container-high text-on-surface-variant font-black text-xs uppercase tracking-widest transition-all';
+    handleSearch(document.getElementById('posSearch').value);
+}
+
+async function handleSearch(q) {
+    if (!q || q.length < 2) return;
+    const resp = await fetch(`/tenants/api/pos/lookup/?q=${q}&mode=${currentMode}`);
+    const data = await resp.json();
+    renderResults(data.results);
+}
+
+function renderResults(results) {
+    const container = document.getElementById('searchResults');
+    if (!results || results.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-20 text-center opacity-30">No items found</div>`;
+        return;
+    }
+
+    container.innerHTML = results.map(item => `
+        <div onclick="addToCart('${item.id}', '${item.name.replace(/'/g, "\\'")}', ${item.price}, '${item.type}')" 
+            class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/5 shadow-sm hover:border-primary/30 transition-all cursor-pointer group">
+            <h4 class="font-black text-on-surface text-sm group-hover:text-primary transition-colors">${item.name}</h4>
+            <p class="text-[9px] font-black text-on-surface-variant uppercase tracking-widest mt-1">${item.type === 'REFURBISHED' ? 'IMEI: ' + item.imei : 'In Stock: ' + item.stock}</p>
+            <div class="mt-4 flex justify-between items-center">
+                <span class="text-sm font-black text-primary">₹${item.price}</span>
+                <span class="material-symbols-outlined text-outline text-lg group-hover:scale-125 transition-transform">add_shopping_cart</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function addToCart(id, name, price, type) {
+    const existing = cart.find(i => i.id === id);
+    if (existing && type === 'NEW') {
+        existing.quantity++;
+    } else if (!existing) {
+        cart.push({ id, name, price, type, quantity: 1 });
+    }
+    updateCartUI();
+}
+
+function removeFromCart(id) {
+    cart = cart.filter(i => i.id !== id);
+    updateCartUI();
+}
+
+function updateCartUI() {
+    const container = document.getElementById('cartItems');
+    container.innerHTML = cart.map(item => `
+        <div class="flex justify-between items-start animate-fade-in">
+            <div class="flex-1">
+                <h5 class="text-xs font-bold text-on-surface">${item.name}</h5>
+                <p class="text-[9px] text-on-surface-variant font-medium">${item.type} | ${item.quantity} x ₹${item.price}</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs font-black text-on-surface">₹${(item.price * item.quantity).toFixed(2)}</span>
+                <button onclick="removeFromCart('${item.id}')" class="text-outline hover:text-red-500"><span class="material-symbols-outlined text-sm">remove_circle</span></button>
+            </div>
+        </div>
+    `).join('');
+
+    const sub = cart.reduce((acc, curr) => acc + (curr.price * curr.quantity), 0);
+    const tax = sub * 0.18;
+    const tot = sub + tax;
+
+    document.getElementById('subtotal').innerText = `₹${sub.toFixed(2)}`;
+    document.getElementById('gst').innerText = `₹${tax.toFixed(2)}`;
+    document.getElementById('total').innerText = `₹${tot.toFixed(2)}`;
+}
+
+async function processCheckout() {
+    if (cart.length === 0) {
+        alert("Cart is empty");
+        return;
+    }
+
+    const payload = {
+        cart,
+        customer: {
+            name: document.getElementById('custName').value,
+            phone: document.getElementById('custPhone').value
+        },
+        payment_mode: 'CASH',
+        isGst: true
+    };
+
+    const resp = await fetch('/tenants/api/pos/checkout/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    const data = await resp.json();
+    if (data.success) {
+        window.location.href = data.redirect_url;
+    } else {
+        alert("Error: " + data.error);
+    }
+}
+
+function clearCart() {
+    cart = [];
+    updateCartUI();
+}
+</script>
+
+<style>
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+</style>
+{% endblock %}

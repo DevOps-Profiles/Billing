@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Stock Requests | Admin Console</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --on-surface: #191c1d;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body { font-family: var(--font-main); background: var(--background); color: var(--on-surface); -webkit-font-smoothing: antialiased; display: flex; overflow-x: hidden; margin: 0; }
+
+        /* Classic Sidebar */
+        .sidebar {
+            width: 256px;
+            height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid #E5E7EB;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            padding: 1.5rem 0;
+            flex-shrink: 0;
+        }
+
+        .brand-zone { padding: 0 1.5rem; margin-bottom: 2.5rem; }
+        .brand-zone h1 { font-size: 1.25rem; font-weight: 800; color: #000; letter-spacing: -0.01em; }
+        .brand-zone p { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; color: #9CA3AF; letter-spacing: 0.15em; margin-top: 0.25rem; }
+
+        .nav-items { flex: 1; padding: 0 1rem; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748B;
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 0 12px 12px 0;
+            transition: all 0.2s;
+            margin-bottom: 0.25rem;
+            position: relative;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link.active { 
+            background: #F9FAFB; 
+            color: var(--primary); 
+            font-weight: 700;
+            border-left: 4px solid var(--primary);
+        }
+        .nav-link .material-symbols-outlined { 
+            margin-right: 0.75rem; 
+            font-size: 1.5rem; 
+        }
+        .nav-link.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+        .logout-zone { padding: 0 1rem; border-top: 1px solid #F3F4F6; padding-top: 1.5rem; }
+
+        /* Layout */
+        .main-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        
+        .top-bar {
+            height: 80px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .page-fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .badge { background: var(--primary); color: white; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900; margin-left: auto; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="flex min-h-screen text-gray-900">
+
+    <aside class="sidebar">
+        <div class="brand-zone">
+            <h1>Admin Console</h1>
+            <p>RETAIL MANAGEMENT</p>
+        </div>
+        <nav class="nav-items">
+            <a href="{% url 'admin_dashboard' %}" class="nav-link">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_management' %}" class="nav-link">
+                <span class="material-symbols-outlined">store</span> Branch Management
+            </a>
+            <a href="{% url 'inventory' %}" class="nav-link">
+                <span class="material-symbols-outlined">inventory_2</span> Inventory Management
+            </a>
+            <a href="{% url 'admin_branch_stocks' %}" class="nav-link">
+                <span class="material-symbols-outlined">warehouse</span> Branch Stocks
+            </a>
+            <a href="{% url 'admin_stock_requests' %}" class="nav-link active">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+                {% if stats.pending_count > 0 %}
+                <span class="badge">{{ stats.pending_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'admin_sales_report' %}" class="nav-link">
+                <span class="material-symbols-outlined">assessment</span> Sales Report
+            </a>
+        </nav>
+        <div class="logout-zone">
+            <a href="{% url 'login' %}?logout=1" class="nav-link" style="padding-left: 1.5rem;">
+                <span class="material-symbols-outlined">logout</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-content page-fade-in">
+        <header class="top-bar">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--primary); font-variation-settings: 'FILL' 1;">lens</span>
+                <span style="font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: #94A3B8;">Admin Console</span>
+                <span style="color: #E2E8F0;">•</span>
+                <span style="font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: var(--primary);">Stock Requests</span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div style="position: relative;" id="notification-wrapper">
+                    <div id="notification-trigger" style="position: relative; cursor: pointer; color: #64748B; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
+                        <span class="material-symbols-outlined" style="font-size: 1.6rem;">notifications</span>
+                        <span id="notification-badge" style="position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; background: var(--primary); border: 2px solid #fff; border-radius: 50%; display: none;"></span>
+                    </div>
+
+                    <!-- Notification Dropdown -->
+                    <div id="notification-dropdown" class="hidden" style="position: absolute; top: calc(100% + 12px); right: 0; width: 360px; background: white; border-radius: 24px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);">
+                        <div style="padding: 1.5rem; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center;">
+                            <h4 style="margin: 0; font-size: 0.9375rem; font-weight: 800; color: #1E293B;">Notifications</h4>
+                            <button onclick="markAllAsRead()" style="background: none; border: none; color: var(--primary); font-size: 0.8125rem; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 6px;" onmouseover="this.style.background='#FFF1F2'" onmouseout="this.style.background='transparent'">Mark all as read</button>
+                        </div>
+                        <div id="notification-list" style="max-height: 400px; overflow-y: auto; padding: 0.75rem;">
+                            <!-- Items will be injected here -->
+                            <div id="notification-empty" style="padding: 2.5rem; text-align: center; color: #94A3B8;">
+                                <span class="material-symbols-outlined" style="font-size: 2.5rem; opacity: 0.3;">notifications_paused</span>
+                                <p style="font-size: 0.8125rem; font-weight: 600; margin-top: 0.75rem;">All caught up!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 p-12 md:p-16 max-w-[1600px] mx-auto w-full space-y-12">
+            <div>
+                <h2 class="text-4xl font-extrabold text-gray-900 tracking-tight">Branch Stock Requests</h2>
+                <p class="text-gray-500 mt-2">Review and process inventory requirements from all branches.</p>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Pending</p>
+                    <p class="text-3xl font-black text-[#E11D48]">{{ stats.pending_count }}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Requests</p>
+                    <p class="text-3xl font-black text-gray-900">{{ stats.total_count }}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Shipped</p>
+                    <p class="text-3xl font-black text-green-600">{{ stats.shipped_count }}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Delivered</p>
+                    <p class="text-3xl font-black text-emerald-600">{{ stats.delivered_count }}</p>
+                </div>
+            </div>
+
+            <!-- Requests Table -->
+            <div class="bg-white rounded-[2.5rem] border border-gray-200 shadow-sm overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50/50">
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Request ID</th>
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Branch</th>
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Date</th>
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Items</th>
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Status</th>
+                            <th class="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right pr-10">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for req in requests %}
+                        <tr class="hover:bg-gray-50/50 transition-colors">
+                            <td class="px-8 py-6">
+                                <div class="font-black text-gray-900">REQ-{{ req.id }}</div>
+                                <div class="text-[10px] text-gray-400 font-bold mt-0.5 uppercase tracking-wider">{{ req.priority }}</div>
+                            </td>
+                            <td class="px-8 py-6">
+                                <p class="text-sm font-bold text-gray-900">{{ req.branch.name }}</p>
+                                <p class="text-[10px] text-gray-400 mt-0.5">{{ req.branch.location }}</p>
+                            </td>
+                            <td class="px-8 py-6 text-sm font-medium text-gray-400">{{ req.created_at|date:"M d, Y" }}</td>
+                            <td class="px-8 py-6 text-center">
+                                <div class="group relative inline-block">
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-600 text-[10px] font-black rounded-full uppercase tracking-widest cursor-help">{{ req.items.count }} items</span>
+                                    <div class="hidden group-hover:block absolute z-50 bg-gray-900 text-white p-4 rounded-xl text-[10px] w-52 shadow-xl bottom-full mb-2 left-1/2 -translate-x-1/2">
+                                        <p class="font-black uppercase tracking-widest border-b border-gray-700 pb-2 mb-2">Items</p>
+                                        {% for item in req.items.all %}
+                                        <p class="mb-1 opacity-80">
+                                            {% if item.product %}{{ item.product.name }}{% elif item.refurbished_device %}{{ item.refurbished_device.model_name }} ♻{% endif %} (x{{ item.quantity }})
+                                        </p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-8 py-6 text-center">
+                                    {% if req.status == 'PENDING' %}bg-[#FFF1F2] text-[#E11D48] ring-1 ring-[#E11D48]/10
+                                    {% elif req.status == 'APPROVED' %}bg-blue-50 text-blue-600 ring-1 ring-blue-600/10
+                                    {% elif req.status == 'SHIPPED' %}bg-amber-50 text-amber-600 ring-1 ring-amber-600/10
+                                    {% elif req.status == 'DELIVERED' %}bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/10
+                                    {% else %}bg-gray-50 text-gray-500 ring-1 ring-gray-500/10{% endif %} shadow-sm">
+                                    <span class="inline-block w-1.5 h-1.5 rounded-full mr-1.5 
+                                        {% if req.status == 'PENDING' %}bg-[#E11D48]
+                                        {% elif req.status == 'APPROVED' %}bg-blue-600
+                                        {% elif req.status == 'SHIPPED' %}bg-amber-600
+                                        {% elif req.status == 'DELIVERED' %}bg-emerald-600
+                                        {% else %}bg-gray-500{% endif %}"></span>
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td class="px-8 py-6 text-right pr-10">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a href="{% url 'stock_request_pdf' req.id %}" target="_blank"
+                                       class="p-2.5 text-gray-500 hover:text-white hover:bg-gray-700 bg-gray-100 rounded-xl transition-all" title="View Receipt">
+                                        <span class="material-symbols-outlined text-xl">open_in_new</span>
+                                    </a>
+
+                                    <form method="POST" class="flex gap-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="request_id" value="{{ req.id }}">
+
+                                        {% if req.status == 'PENDING' %}
+                                        <button name="action" value="APPROVE"
+                                                class="p-2.5 text-blue-600 hover:text-white hover:bg-blue-600 bg-blue-50 rounded-xl transition-all" title="Approve">
+                                            <span class="material-symbols-outlined text-xl">done_all</span>
+                                        </button>
+                                        <button name="action" value="REJECT"
+                                                class="p-2.5 text-red-600 hover:text-white hover:bg-red-600 bg-red-50 rounded-xl transition-all" title="Reject">
+                                            <span class="material-symbols-outlined text-xl">close</span>
+                                        </button>
+
+                                        {% elif req.status == 'APPROVED' %}
+                                        <button name="action" value="SHIP"
+                                                class="p-2.5 text-green-600 hover:text-white hover:bg-green-600 bg-green-50 rounded-xl transition-all" title="Mark as Shipped">
+                                            <span class="material-symbols-outlined text-xl">local_shipping</span>
+                                        </button>
+
+                                        {% elif req.status == 'SHIPPED' %}
+                                        <button name="action" value="DELIVER"
+                                                class="p-2.5 text-emerald-600 hover:text-white hover:bg-emerald-600 bg-emerald-50 rounded-xl transition-all" title="Mark as Delivered (updates branch stock)">
+                                            <span class="material-symbols-outlined text-xl">inventory</span>
+                                        </button>
+
+                                        {% else %}
+                                        <span class="text-[10px] font-black text-gray-300 uppercase tracking-widest self-center">Closed</span>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-8 py-12 text-center">
+                                <div class="flex flex-col items-center gap-2 opacity-30">
+                                    <span class="material-symbols-outlined text-5xl">inventory_2</span>
+                                    <p class="text-sm font-bold">No stock requests found</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Notification Logic
+        const nTrigger = document.getElementById('notification-trigger');
+        const nDropdown = document.getElementById('notification-dropdown');
+        const nBadge = document.getElementById('notification-badge');
+        const nList = document.getElementById('notification-list');
+
+        nTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            nDropdown.classList.toggle('hidden');
+            if (!nDropdown.classList.contains('hidden')) {
+                fetchNotifications();
+            }
+        });
+
+        document.addEventListener('click', () => nDropdown.classList.add('hidden'));
+        nDropdown.addEventListener('click', (e) => e.stopPropagation());
+
+        async function fetchNotifications() {
+            try {
+                const res = await fetch('/api/notifications/');
+                const data = await res.json();
+                
+                if (data.unread_count > 0) {
+                    nBadge.style.display = 'block';
+                    
+                    const items = data.notifications.map(n => {
+                        let emoji = '🔔';
+                        if (n.message.toLowerCase().includes('sale')) emoji = '💰';
+                        if (n.message.toLowerCase().includes('stock')) emoji = '📦';
+                        if (n.message.toLowerCase().includes('quick')) emoji = '⚡';
+
+                        return `
+                            <a href="${n.link}" style="display: block; padding: 1.25rem; border-radius: 16px; transition: background 0.2s; text-decoration: none; margin-bottom: 0.25rem;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
+                                <div style="display: flex; gap: 0.75rem;">
+                                    <span style="font-size: 1.25rem;">${emoji}</span>
+                                    <div>
+                                        <p style="margin: 0; font-size: 0.8125rem; font-weight: 700; color: #1E293B; line-height: 1.4;">${n.message}</p>
+                                        <span style="font-size: 0.625rem; color: #94A3B8; font-weight: 800; text-transform: uppercase; margin-top: 0.5rem; display: block; letter-spacing: 0.025em;">${n.created_at}</span>
+                                    </div>
+                                </div>
+                            </a>
+                        `;
+                    }).join('');
+                    
+                    nList.innerHTML = items;
+                } else {
+                    nBadge.style.display = 'none';
+                    nList.innerHTML = `
+                        <div style="padding: 2.5rem; text-align: center; color: #94A3B8;">
+                            <span class="material-symbols-outlined" style="font-size: 2.5rem; opacity: 0.3;">notifications_paused</span>
+                            <p style="font-size: 0.8125rem; font-weight: 600; margin-top: 0.75rem;">All caught up!</p>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error('Failed to fetch notifications:', err);
+            }
+        }
+
+        async function markAllAsRead() {
+            try {
+                const res = await fetch('/api/notifications/mark-read/');
+                const data = await res.json();
+                if (data.success) {
+                    nBadge.style.display = 'none';
+                    fetchNotifications();
+                }
+            } catch (err) {
+                console.error('Failed to mark notifications read:', err);
+            }
+        }
+
+        // Initial fetch
+        fetchNotifications();
+        setInterval(fetchNotifications, 30000);
+    </script>
+</body>
+</html>

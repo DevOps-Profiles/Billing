@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Refurbished Stock - Atelier Retail</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --primary: #E11D48;
+            --primary-hover: #C4123E;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --outline-variant: #e2e8f0;
+            --roundness-lg: 24px;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--background);
+            color: #191c1d;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid var(--outline-variant);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-section { padding: 0 1.5rem 2.5rem; }
+        .brand-logo { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.04em; color: #000; display: flex; align-items: center; gap: 0.5rem; }
+        .brand-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+        .nav-group { flex: 1; padding: 0 0.75rem; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-item:hover { background: #f8fafc; color: var(--primary); }
+        .nav-item.active { background: #fef2f2; color: var(--primary); font-weight: 700; }
+        
+        .material-symbols-outlined { font-size: 1.25rem; margin-right: 0.75rem; }
+
+        .workspace { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-nav { 
+            height: 72px; 
+            padding: 0 2.5rem; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .status-ready { background: #ecfdf5; color: #059669; }
+        .status-testing { background: #fffbeb; color: #d97706; }
+        .status-failed { background: #fef2f2; color: #dc2626; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">Atelier <div class="brand-dot"></div></div>
+            <div style="font-size: 0.625rem; font-weight: 800; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.25rem; opacity: 0.8;">Branch Manager Console</div>
+        </div>
+        <nav class="nav-group">
+            <a href="{% url 'branch_dashboard' %}" class="nav-item">
+                <span class="material-symbols-outlined">dashboard</span> Dashboard
+            </a>
+            <a href="{% url 'branch_inventory' %}" class="nav-item">
+                <span class="material-symbols-outlined">inventory_2</span> New Stock
+            </a>
+
+            <a href="{% url 'requisition' %}" class="nav-item">
+                <span class="material-symbols-outlined">shopping_cart</span> Stock Requests
+            </a>
+            <a href="{% url 'employee_manager' %}" class="nav-item">
+                <span class="material-symbols-outlined">badge</span> Employees
+            </a>
+            <a href="{% url 'branch_reports' %}" class="nav-item">
+                <span class="material-symbols-outlined">assessment</span> Reports
+            </a>
+        </nav>
+    </aside>
+
+    <div class="workspace">
+        <header class="top-nav">
+            <div style="font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em;">REFURBISHED MANAGEMENT • {{ stats.branch_name }}</div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div class="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-[10px] font-bold text-emerald-700 uppercase tracking-widest">System Sync Active</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-8 max-w-7xl w-full mx-auto">
+            <!-- Messages Block -->
+            {% if messages %}
+            <div class="mb-8 space-y-4">
+                {% for message in messages %}
+                <div class="p-4 rounded-2xl {% if message.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-100{% else %}bg-red-50 text-red-700 border border-red-100{% endif %} flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+                    <span class="material-symbols-outlined text-xl">{% if message.tags == 'success' %}check_circle{% else %}error{% endif %}</span>
+                    <p class="text-sm font-bold">{{ message }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Header Section -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10">
+                <div>
+                    <h1 class="text-4xl font-extrabold text-slate-900 tracking-tighter">Branch refurbished stock</h1>
+                    <p class="text-slate-500 mt-1 font-medium">Manage local refurbished inventory and technical certifications.</p>
+                </div>
+                
+                <div class="flex gap-4 mt-6 md:mt-0">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col min-w-[160px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Value</span>
+                        <span class="text-2xl font-black text-red-600 tracking-tight">{{ stats.total_value }}</span>
+                        <span class="text-[10px] text-emerald-600 font-bold mt-1">+12% vs last month</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col min-w-[160px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Units Available</span>
+                        <span class="text-2xl font-black text-slate-900 tracking-tight">{{ stats.units }}</span>
+                        <span class="text-[10px] text-amber-600 font-bold mt-1">{{ stats.pending_test }} Pending test</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Registration Form -->
+                <div class="lg:col-span-4">
+                    <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 sticky top-28">
+                        <div class="flex items-center gap-3 mb-8">
+                            <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+                                <span class="material-symbols-outlined" style="margin: 0;">add_circle</span>
+                            </div>
+                            <h2 class="text-xl font-bold tracking-tight">Register new refurbished stock</h2>
+                        </div>
+
+                        <form method="POST" class="space-y-6">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="register_device">
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">Model Name</label>
+                                    <input type="text" name="model_name" required placeholder="e.g. iPhone 15 Pro Max" 
+                                        class="w-full h-14 px-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">Model No.</label>
+                                    <input type="text" name="model_no" required placeholder="e.g. A3106" 
+                                        class="w-full h-14 px-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">IMEI Number</label>
+                                    <input type="text" name="imei" required placeholder="3582..." 
+                                        class="w-full h-14 px-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">Condition</label>
+                                    <select name="condition" required class="w-full h-14 px-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900 appearance-none">
+                                        <option value="" disabled selected>Select Condition</option>
+                                        <option value="Like New">Like New (Grade A+)</option>
+                                        <option value="Excellent">Excellent (Grade A)</option>
+                                        <option value="Good">Good (Grade B)</option>
+                                        <option value="Fair">Fair (Grade C)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4">
+                                <div class="space-y-2">
+                                    <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">Refurbished Price</label>
+                                    <div class="relative">
+                                        <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
+                                        <input type="number" name="price" required placeholder="0.00" 
+                                            class="w-full h-14 pl-10 pr-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest ml-1">Local Warranty Note</label>
+                                <textarea name="warranty_note" rows="3" placeholder="Specify terms (e.g. 6-month screen coverage)" 
+                                    class="w-full p-5 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-red-100 transition-all font-semibold text-slate-900 resize-none"></textarea>
+                            </div>
+
+
+                            <button type="submit" class="w-full h-16 rounded-2xl btn-primary font-bold text-lg shadow-lg shadow-red-100 mt-4 active:scale-95">
+                                Register device
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Product Table -->
+                <div class="lg:col-span-8">
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-8 border-b border-slate-50 flex justify-between items-center">
+                            <h2 class="text-xl font-bold tracking-tight">Local refurbished inventory</h2>
+                            <div class="flex gap-2">
+                                <button class="p-2.5 rounded-xl hover:bg-slate-50 transition-colors border border-slate-100 text-slate-400">
+                                    <span class="material-symbols-outlined" style="margin: 0; font-size: 20px;">filter_list</span>
+                                </button>
+                                <button class="p-2.5 rounded-xl hover:bg-slate-50 transition-colors border border-slate-100 text-slate-400">
+                                    <span class="material-symbols-outlined" style="margin: 0; font-size: 20px;">download</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="bg-slate-50/50">
+                                        <th class="px-8 py-5 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Device Details</th>
+                                        <th class="px-8 py-5 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Model No. & Cond.</th>
+                                        <th class="px-8 py-5 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Price</th>
+                                        <th class="px-8 py-4 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Status</th>
+                                        <th class="px-8 py-5 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-50">
+                                    {% for device in devices %}
+                                    <tr class="hover:bg-slate-50/30 transition-colors group">
+                                        <td class="px-8 py-6">
+                                            <div class="flex items-center gap-4">
+                                                <div class="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-white transition-colors border border-slate-100/50">
+                                                    <span class="material-symbols-outlined text-slate-400" style="margin: 0;">smartphone</span>
+                                                </div>
+                                                <div>
+                                                    <p class="font-bold text-slate-900">{{ device.model_name }}</p>
+                                                    <p class="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-wide">IMEI: {{ device.imei }}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-8 py-6">
+                                            <p class="font-bold text-slate-900">{{ device.model_no|default:"-" }}</p>
+                                            <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide">{{ device.condition|default:"Unknown" }}</p>
+                                        </td>
+                                        <td class="px-8 py-6">
+                                            <p class="font-bold text-slate-900">₹{{ device.price|floatformat:2 }}</p>
+                                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Refurbished</p>
+                                        </td>
+
+                                        <td class="px-8 py-6">
+                                            <span class="status-badge 
+                                                {% if device.status == 'READY' %}status-ready
+                                                {% elif device.status == 'TESTING' %}status-testing
+                                                {% else %}status-failed{% endif %}">
+                                                {{ device.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="px-8 py-6 text-right">
+                                            <button class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center transition-colors">
+                                                <span class="material-symbols-outlined text-slate-400" style="margin: 0; font-size: 18px;">more_vert</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="px-8 py-20 text-center text-slate-400 font-medium italic">
+                                            No refurbished devices registered at this branch yet.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="px-8 py-6 bg-slate-50/50 border-t border-slate-100 flex justify-between items-center">
+                            <p class="text-xs font-bold text-slate-400">Showing {{ devices.count }} of {{ devices.count }} units</p>
+                            <div class="flex gap-2">
+                                <button class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-[10px] font-black uppercase text-slate-600 hover:bg-slate-50">Previous</button>
+                                <button class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-[10px] font-black uppercase text-slate-600 hover:bg-slate-50">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

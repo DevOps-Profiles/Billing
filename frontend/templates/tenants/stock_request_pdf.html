@@ -1,0 +1,162 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page {
+            size: a4 portrait;
+            margin: 2cm;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #b71c1c;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #b71c1c;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .info-section {
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        .info-col {
+            width: 50%;
+            float: left;
+        }
+        .info-box {
+            margin-bottom: 15px;
+        }
+        .label {
+            font-weight: bold;
+            font-size: 10pt;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .value {
+            font-size: 12pt;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            font-size: 10pt;
+        }
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 11pt;
+        }
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 9pt;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 10pt;
+        }
+        .status-pending { background-color: #fff8e1; color: #f57c00; }
+        .status-approved { background-color: #e8f5e9; color: #2e7d32; }
+        .status-rejected { background-color: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Stock Request</h1>
+        <p>RetailOS Inventory Management System</p>
+    </div>
+
+    <div class="info-section">
+        <table>
+            <tr>
+                <td style="border:none; width:50%;">
+                    <div class="info-box">
+                        <div class="label">Request ID</div>
+                        <div class="value">#{{ request.id.hex|upper|slice:":12" }}</div>
+                    </div>
+                </td>
+                <td style="border:none; width:50%; text-align: right;">
+                    <div class="info-box">
+                        <div class="label">Date Created</div>
+                        <div class="value">{{ request.created_at|date:"F d, Y H:i" }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="info-section" style="background-color: #fcfcfc; padding: 15px; border-radius: 5px; border: 1px solid #eee;">
+        <div class="label">Originating Branch</div>
+        <div class="value" style="font-weight: bold; color: #b71c1c;">{{ request.branch.name }}</div>
+        <div class="value" style="font-size: 10pt; margin-top: 5px;">{{ request.branch.contact_info|linebreaksbr }}</div>
+    </div>
+
+    <div class="info-section">
+        <div class="label">Status</div>
+        <div class="value">
+            <span class="status-badge status-{{ request.status }}">
+                {{ request.status|upper }}
+            </span>
+        </div>
+    </div>
+
+    <h3>Requested Items</h3>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 10%;">#</th>
+                <th style="width: 50%;">Product Name / SKU</th>
+                <th style="width: 20%; text-align: center;">Category</th>
+                <th style="width: 20%; text-align: right;">Quantity</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in request.items.all %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                    <div style="font-weight: bold;">{{ item.product.name }}</div>
+                    <div style="font-size: 9pt; color: #777;">SKU: {{ item.product.sku }}</div>
+                </td>
+                <td style="text-align: center;">{{ item.product.category.name }}</td>
+                <td style="text-align: right; font-weight: bold;">{{ item.quantity }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if request.notes %}
+    <div class="info-section" style="margin-top: 30px;">
+        <div class="label">Additional Notes</div>
+        <div class="value" style="font-style: italic; background: #fafafa; padding: 10px; border-left: 3px solid #ddd;">
+            {{ request.notes }}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        <p>This is a system-generated document for Stock Request #{{ request.id.hex|upper|slice:":12" }}</p>
+        <p>&copy; 2026 RetailOS Admin Console. All Rights Reserved.</p>
+    </div>
+</body>
+</html>
+
+

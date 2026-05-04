@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invoice #{{ sale.id }}</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f8f9fa; margin: 0; padding: 40px; color: #191c1d; }
+        .invoice-card { max-width: 600px; margin: 0 auto; background: white; border-radius: 20px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #f0f1f2; padding-bottom: 30px; margin-bottom: 30px; }
+        .brand { font-size: 24px; font-weight: 900; color: #ba1a1a; letter-spacing: -1px; }
+        .branch { font-size: 12px; color: #626566; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; }
+        .invoice-details { text-align: right; }
+        .title { font-size: 32px; font-weight: 900; letter-spacing: -1px; margin: 0 0 5px 0; }
+        .inv-number { font-size: 14px; color: #626566; font-weight: 600; }
+        .customer { margin-bottom: 40px; }
+        .customer h3 { font-size: 12px; color: #a0a0a0; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0; }
+        .customer p { margin: 0 0 5px 0; font-weight: 600; }
+        table { w-full: 100%; width: 100%; border-collapse: collapse; margin-bottom: 40px; }
+        th { text-align: left; padding: 15px; border-bottom: 2px solid #f0f1f2; font-size: 10px; color: #a0a0a0; text-transform: uppercase; letter-spacing: 2px; }
+        td { padding: 20px 15px; border-bottom: 1px solid #f0f1f2; font-weight: 600; font-size: 14px; }
+        .price { text-align: right; }
+        .billing-summary { width: 300px; margin-left: auto; }
+        .summary-row { display: flex; justify-content: space-between; padding: 10px 0; color: #626566; font-weight: 600; font-size: 14px; }
+        .total-row { display: flex; justify-content: space-between; padding: 20px 0; border-top: 2px solid #191c1d; margin-top: 10px; font-weight: 900; font-size: 24px; color: #191c1d; }
+        .footer { text-align: center; margin-top: 50px; font-size: 12px; color: #a0a0a0; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="invoice-card">
+        <div class="header">
+            <div>
+                <div class="brand">Atelier.</div>
+                <div class="branch">{{ branch.name }} node</div>
+            </div>
+            <div class="invoice-details">
+                <h1 class="title">INVOICE</h1>
+                <div class="inv-number">#ATLR-{{ sale.id|add:10000 }}</div>
+                <div class="inv-number">{{ sale.timestamp|date:"M d, Y" }}</div>
+            </div>
+        </div>
+
+        <div class="customer">
+            <h3>Billed To</h3>
+            <p>{{ sale.customer_name|default:"Valued Customer" }}</p>
+            {% if sale.customer_phone %}<p>{{ sale.customer_phone }}</p>{% endif %}
+            {% if sale.customer_email %}<p>{{ sale.customer_email }}</p>{% endif %}
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Item Description</th>
+                    <th>Qty</th>
+                    <th class="price">Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for info in items %}
+                <tr>
+                    <td>
+                        {% if info.product %}
+                            {{ info.product.name }}
+                        {% else %}
+                            {{ info.ref_device.model_name }}
+                        {% endif %}
+                    </td>
+                    <td>{{ info.qty }}</td>
+                    <td class="price">₹{{ info.price|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="billing-summary">
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span>₹{{ subtotal|floatformat:2 }}</span>
+            </div>
+            {% if sale.tax_type == 'GST' %}
+            <div class="summary-row">
+                <span>GST (18%)</span>
+                <span>₹{{ sale.gst_amount|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="total-row">
+                <span>Total</span>
+                <span>₹{{ sale.total_amount|floatformat:2 }}</span>
+            </div>
+            <div class="summary-row" style="font-size: 10px; text-transform: uppercase;">
+                <span>Payment Mode</span>
+                <span>{{ sale.payment_mode }}</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            Thank you for shopping at Atelier.<br>
+            Please keep this invoice for your warranty records.
+        </div>
+    </div>
+</body>
+</html>

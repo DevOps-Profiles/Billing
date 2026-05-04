@@ -1,0 +1,328 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier | Secure Login</title>
+    <!-- Modern Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Design Tokens: The High-Resolution Atelier */
+            --primary: #E11D48;
+            --primary-gradient: linear-gradient(135deg, #E11D48 0%, #FB7185 100%);
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --surface-container-low: #f3f4f5;
+            --on-surface: #191c1d;
+            --on-surface-variant: #564334;
+            --outline-variant: rgba(221, 193, 174, 0.15);
+            --roundness-md: 12px;
+            --shadow-ambient: 0 10px 30px rgba(25, 28, 29, 0.04);
+            --font-main: 'Inter', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--background);
+            color: var(--on-surface);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Ambient Glows */
+        .glow {
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(225, 29, 72, 0.08) 0%, transparent 70%);
+            z-index: -1;
+            filter: blur(60px);
+        }
+        .glow-1 { top: -100px; right: -100px; }
+        .glow-2 { bottom: -100px; left: -100px; }
+
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .brand h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--on-surface);
+            margin-bottom: 0.5rem;
+        }
+
+        .brand p {
+            font-size: 0.875rem;
+            color: var(--on-surface-variant);
+            font-weight: 500;
+        }
+
+        .login-card {
+            background: var(--surface);
+            border-radius: var(--roundness-md);
+            padding: 3rem;
+            box-shadow: var(--shadow-ambient);
+            border: 1px solid var(--outline-variant);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--on-surface-variant);
+            margin-bottom: 0.75rem;
+            margin-left: 0.25rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            background: var(--surface-container-low);
+            border-radius: var(--roundness-md);
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            background: var(--surface);
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.1);
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--on-surface-variant);
+            opacity: 0.5;
+            font-size: 1.25rem;
+        }
+
+        input {
+            width: 100%;
+            height: 64px;
+            background: transparent;
+            border: none;
+            padding: 0 1rem 0 3.25rem;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--on-surface);
+            outline: none;
+        }
+
+        input::placeholder {
+            color: var(--on-surface-variant);
+            opacity: 0.3;
+        }
+
+        .pass-toggle {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--on-surface-variant);
+            opacity: 0.5;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .pass-toggle:hover { opacity: 1; }
+
+        .btn-primary {
+            width: 100%;
+            height: 56px;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: var(--roundness-md);
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.2);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-top: 1rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(225, 29, 72, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary .material-symbols-outlined {
+            font-size: 1.25rem;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-primary:hover .material-symbols-outlined {
+            transform: translateX(4px);
+        }
+
+        .messages {
+            margin-bottom: 2rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: var(--roundness-md);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .alert-error {
+            background: #fff5f5;
+            color: #e53e3e;
+            border: 1px solid rgba(229, 62, 62, 0.1);
+        }
+
+        .alert-success {
+            background: #f0fff4;
+            color: #38a169;
+            border: 1px solid rgba(56, 161, 105, 0.1);
+        }
+
+
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--on-surface-variant);
+            opacity: 0.5;
+            letter-spacing: 0.02em;
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <main class="login-container">
+        <div class="brand">
+            <h1>Atelier</h1>
+            <p>Unified Retail Intelligence Portal</p>
+        </div>
+
+        <div class="login-card">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+                    <span class="material-symbols-outlined">
+                        {% if message.tags == 'error' %}error{% else %}check_circle{% endif %}
+                    </span>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label class="form-label" for="username">Access Identity</label>
+                    <div class="input-wrapper">
+                        <span class="material-symbols-outlined input-icon">fingerprint</span>
+                        <input type="text" id="username" name="username" placeholder="Username or ID" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Security Key</label>
+                    <div class="input-wrapper">
+                        <span class="material-symbols-outlined input-icon">lock</span>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                        <button type="button" class="pass-toggle" onclick="togglePassword()">
+                            <span id="passIcon" class="material-symbols-outlined">visibility</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    Verify & Connect
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                </button>
+
+
+            </form>
+        </div>
+
+        <footer>
+            © 2026 Atelier Operations. Encrypted Session.
+        </footer>
+    </main>
+
+    <script>
+        function togglePassword() {
+            const passInput = document.getElementById('password');
+            const passIcon = document.getElementById('passIcon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                passIcon.innerText = 'visibility_off';
+            } else {
+                passInput.type = 'password';
+                passIcon.innerText = 'visibility';
+            }
+        }
+    </script>
+</body>
+</html>
